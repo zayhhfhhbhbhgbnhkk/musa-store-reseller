@@ -78,6 +78,7 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(11,92,2
 .leadcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(7,20,46,.06);content-visibility:auto;contain-intrinsic-size:auto 320px}
 .leadcard:hover{transform:translateY(-3px)}
 .badge{display:inline-block;background:#fff4d6;color:#92600a;font-weight:800;font-size:12px;padding:5px 11px;border-radius:999px}
+.kindbadge{display:inline-block;background:linear-gradient(90deg,var(--blue),var(--blue2));color:#fff;font-weight:900;font-size:12.5px;padding:6px 12px;border-radius:999px;margin:0 6px 7px 0;box-shadow:0 4px 12px rgba(11,92,255,.28)}
 .lname{font-weight:900;font-size:18px;margin-top:7px}
 .meta{color:var(--blue);font-size:13.5px;font-weight:650;margin:3px 0}
 .src{color:#b45309;font-size:13.5px;font-weight:700;margin:5px 0}.src a{color:var(--blue);text-decoration:underline}
@@ -197,6 +198,48 @@ function ensureClaims(){
  });
 }
 
+
+/* Lead kind badge: kahan se mili (post/reel/video/comment/profile/listing)
+   aur contact kaisa hai (DM / direct message / post kholo).
+   Data mein kind generator se aata hai; purani history ke liye yahin se banta hai. */
+function leadKind(l){
+ if(l.kind)return l.kind;
+ const ch=String(l.ch||l.channel||'').toLowerCase();
+ const src=normUrl(l.srclink||''),link=normUrl(l.link||'');
+ const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'').toLowerCase()}catch(e){return ''}};
+ const partsOf=u=>{try{return new URL(u).pathname.split('/').filter(Boolean)}catch(e){return []}};
+ const sh=hostOf(src),sp=partsOf(src),lh=hostOf(link),lp=partsOf(link);
+ let origin='';
+ if(sh.endsWith('facebook.com')||sh==='m.me')origin=sp[0]==='groups'?'Facebook Group Post':(['reel','watch','videos','video'].includes(sp[0])?'Facebook Reel/Video':(sp.length>1||['permalink.php','story.php','photo','photos','share'].includes(sp[0])?'Facebook Post':'Facebook Profile'));
+ else if(sh.endsWith('instagram.com')||sh==='ig.me')origin=['reel','reels'].includes(sp[0])?'Instagram Reel':(sp[0]==='p'?'Instagram Post':(['explore','stories'].includes(sp[0])?'Instagram Listing':'Instagram Profile'));
+ else if(sh.endsWith('youtube.com')||sh==='youtu.be')origin=sp[0]==='shorts'?'YouTube Short':(sp[0]==='watch'||sh==='youtu.be'?'YouTube Video':'YouTube Channel');
+ else if(sh.includes('threads.'))origin=sp.includes('post')?'Threads Post':'Threads Profile';
+ else if(sh==='x.com'||sh==='twitter.com')origin=lp[1]==='status'||sp[1]==='status'?'X Post':'X Profile';
+ else if(sh.endsWith('linkedin.com'))origin=['posts','feed'].includes(sp[0])?'LinkedIn Post':(sp[0]==='company'?'LinkedIn Company':'LinkedIn Profile');
+ else if(sh.includes('olx.'))origin='OLX Ad';
+ else if(sh.includes('airtasker'))origin='Airtasker Task Post';
+ else if(sh.includes('tiktok'))origin=sp.includes('video')?'TikTok Video':'TikTok Profile';
+ else if(src)origin='Online Listing';
+ let contact='';
+ if(lh==='wa.me'||ch==='whatsapp')contact='WhatsApp Direct Message';
+ else if(lh==='m.me'||lh==='messenger.com')contact='Messenger DM';
+ else if(lh==='ig.me')contact='Instagram DM';
+ else if(lh.endsWith('facebook.com'))contact='Open Facebook Post';
+ else if(lh.endsWith('instagram.com'))contact='Open Instagram Post';
+ else if(lh.includes('threads.'))contact='Threads Profile — DM';
+ else if(lh==='x.com'||lh==='twitter.com')contact=lp[1]==='status'?'X Post':'X Profile — DM';
+ else if(lh.endsWith('youtube.com')||lh==='youtu.be')contact=lp[0]==='shorts'?'YouTube Short — Comment':(lp[0]==='watch'||lh==='youtu.be'?'YouTube Video — Comment':'YouTube Channel');
+ else if(lh.endsWith('linkedin.com'))contact=['posts','feed'].includes(lp[0])?'LinkedIn Post':'LinkedIn Profile — Message';
+ else if(lh.includes('olx.'))contact='Contact Seller';
+ else if(lh.includes('airtasker'))contact='Reply on Task';
+ else contact='Open Profile — Message';
+ if(!origin)return contact;
+ if(contact.endsWith('DM')&&origin.replace(' Profile','')===contact.replace(' DM','').replace(' — DM',''))return origin+' — DM';
+ if(origin===contact)return origin;
+ return origin+' → '+contact;
+}
+function kindBadge(l){return '<span class="kindbadge">'+esc(leadKind(l))+'</span>'}
+
 /* Direct chat links: Facebook username/id -> Messenger chat (m.me),
    Instagram username -> ig.me chat. Post/reel/group links have no chat,
    so they open as-is with a clear label. Pitch is copied for paste
@@ -311,7 +354,7 @@ window.addEventListener('online',()=>processQueue());
 let HIST_SHOWN=30;
 function historyCardHTML(c){
  return '<div class="leadcard">'
-  +'<span class="badge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
+  +kindBadge(c)+'<span class="badge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
   +'<div class="lname">'+esc(c.name)+'</div>'
   +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'
   +'<div class="src">Messaged on '+esc(fmtDate(c.claimedAt))+'</div>'
@@ -665,7 +708,7 @@ function leadCard(l,sec){
  const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source;
  const btnEn=leadTarget(l).label;
  return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type).toLowerCase())+'">'
- +'<span class="badge">'+esc(l.type)+'</span>'
+ +kindBadge(l)+'<span class="badge">'+esc(l.type)+'</span>'
  +'<div class="lname">'+esc(l.name)+'</div>'
  +'<div class="meta">'+chLabel(l.ch)+' · '+esc(l.country)+' · '+esc(l.city)+' · '+esc(l.area)+(l.phone?' · '+esc(l.phone):'')+'</div>'
  +'<div class="src">Lead source: '+esc(srcEn)+(l.srclink?' — <a href="'+esc(normUrl(l.srclink))+'" target="_blank" rel="noopener">view source</a>':'')+'</div>'

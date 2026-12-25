@@ -135,6 +135,148 @@ const COUNTS={"web": 5639, "tb": 972, "need": 7, "job": 749, "meta": 641};const 
 function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
  LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
+
+/* ---- Lead claim / history system ----
+   Message button dabane par lead claim ho jati hai:
+   - msr_claimed/{leadId}  : sirf section+time (koi reseller naam nahi),
+     har logged-in reseller parh sakta hai taake claimed lead hide ho.
+   - msr_claims/{leadId}   : poori detail + kis reseller ne li + kab.
+     Sirf wohi reseller aur Musa Store parh sakta hai (history).
+   Dono ek transaction mein bante hain: pehle claim karne wala jeet-ta hai,
+   dusre ko "already taken" milta hai. Lead data file mein rehti hai,
+   sirf sab resellers ke saamne se permanent hide ho jati hai. */
+let CLAIMED=new Set(),CLAIMED_BY_SEC={},MY_CLAIMS=[],CLAIMS_STATE='idle',CLAIMS_ERR='',CLAIM_UNSUB=[];
+function availCount(sec){return Math.max(0,(COUNTS[sec]||0)-(CLAIMED_BY_SEC[sec]||0))}
+function fmtDate(ts){try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);if(isNaN(d))return '';return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
+function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR=''}
+function waitAuthUser(){return new Promise(res=>{if(!msrAuth)return res(null);if(msrAuth.currentUser)return res(msrAuth.currentUser);
+ const t=setTimeout(()=>res(msrAuth.currentUser),4000);const un=msrAuth.onAuthStateChanged(u=>{if(u){clearTimeout(t);un();res(u)}})})}
+async function ensureClaims(){
+ if(CLAIMS_STATE==='ready'||CLAIMS_STATE==='loading')return;
+ const s=session();if(!s||s.role!=='user')return;
+ CLAIMS_STATE='loading';
+ try{
+  const u=await waitAuthUser();
+  if(!u||u.uid!==s.uid)throw {code:'login-again'};
+  let firstClaimed=true,firstMine=true;
+  await new Promise((resolve,reject)=>{
+   const done=()=>{if(!firstClaimed&&!firstMine)resolve()};
+   CLAIM_UNSUB.push(msrDb.collection('msr_claimed').onSnapshot(snap=>{
+     const before=CLAIMED.size;CLAIMED=new Set();CLAIMED_BY_SEC={};
+     snap.forEach(d=>{CLAIMED.add(d.id);const sec=d.data().section;CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1});
+     if(firstClaimed){firstClaimed=false;done()}
+     else if(CLAIMED.size!==before&&['leads','history'].includes(params().view))render(true);
+   },reject));
+   CLAIM_UNSUB.push(msrDb.collection('msr_claims').where('resellerUid','==',s.uid).onSnapshot(snap=>{
+     MY_CLAIMS=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
+       .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():0,tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():0;return tb-ta});
+     if(firstMine){firstMine=false;done()}
+     else if(params().view==='history')render(true);
+   },reject));
+  });
+  CLAIMS_STATE='ready';
+  if(['leads','history'].includes(params().view))render(true);
+ }catch(e){
+  CLAIMS_STATE='error';
+  CLAIMS_ERR=(e&&e.code==='login-again')?'Please login again to open your leads.':'Lead protection could not load. Please check your connection and try again.';
+  if(['leads','history'].includes(params().view))render(true);
+ }
+}
+function claimsGateHTML(title){
+ if(CLAIMS_STATE==='error')return '<div class="card anim-zoom"><h2 style="margin-top:0">'+title+'</h2><p style="color:var(--mut)">'+esc(CLAIMS_ERR)+'</p><button class="btn primary" onclick="CLAIMS_STATE=\'idle\';ensureClaims();render(true)">Try Again</button> <button class="btn" onclick="logout()">Login Again</button></div>';
+ return '<div class="card anim-zoom"><h2 style="margin-top:0">'+title+'</h2><p style="color:var(--mut)">Loading your leads...</p></div>';
+}
+async function claimLead(sec,id,btn){
+ const s=session();if(!s||s.role!=='user')return;
+ const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
+ if(!confirm('Message this lead?\n\nOnce you message '+l.name+', this lead will move to your history and will not be shown to any other reseller.'))return;
+ const win=window.open('about:blank','_blank');
+ if(btn){btn.disabled=true;btn.textContent='Saving...'}
+ try{
+  const u=await waitAuthUser();if(!u||u.uid!==s.uid)throw {code:'login-again'};
+  const claimedRef=msrDb.collection('msr_claimed').doc(id);
+  const claimRef=msrDb.collection('msr_claims').doc(id);
+  await msrDb.runTransaction(async tx=>{
+   const a=await tx.get(claimedRef);const b=await tx.get(claimRef);
+   if(a.exists||b.exists)throw {code:'already-taken'};
+   const now=firebase.firestore.FieldValue.serverTimestamp();
+   tx.set(claimedRef,{section:sec,leadId:id,claimedAt:now});
+   tx.set(claimRef,{leadId:id,section:sec,name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:l.link,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name,claimedAt:now});
+  });
+  CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1;
+  toast('Lead saved to your history');
+  if(win)win.location=l.link;else window.open(l.link,'_blank');
+  render(true);
+ }catch(e){
+  if(win)try{win.close()}catch(_){}
+  if(e&&e.code==='already-taken'){CLAIMED.add(id);toast('This lead was just taken by another reseller.');render(true)}
+  else if(e&&e.code==='login-again'){toast('Please login again, then message this lead.');if(btn){btn.disabled=false;btn.textContent='Message'}}
+  else{toast('Could not save this lead. Please check your connection and try again.');if(btn){btn.disabled=false;btn.textContent='Message'}}
+ }
+}
+function historyHTML(){
+ if(CLAIMS_STATE!=='ready'){ensureClaims();return claimsGateHTML('My History')}
+ const bySec={};MY_CLAIMS.forEach(c=>{bySec[c.section]=(bySec[c.section]||0)+1});
+ let h='<div class="anim-up"><h1 style="font-size:34px">My History</h1><p class="lead" style="margin:0">You have messaged <b>'+MY_CLAIMS.length.toLocaleString()+'</b> lead'+(MY_CLAIMS.length===1?'':'s')+'. These leads are hidden from all other resellers.</p></div>';
+ h+='<div class="grid stagger">'+Object.keys(SECTIONS).filter(k=>bySec[k]).map(k=>'<div class="tile"><span class="count">'+bySec[k].toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>Messaged by you</p></div>').join('')+'</div>';
+ if(!MY_CLAIMS.length)return h+'<div class="card anim-zoom"><h2 style="margin-top:0">No leads messaged yet</h2><p style="color:var(--mut)">When you message a lead, it will appear here in your history.</p><button class="btn primary" onclick="go(\'#view=leads\')">Open My Leads</button></div>';
+ h+='<div style="margin-top:18px" class="stagger">'+MY_CLAIMS.map(c=>'<div class="leadcard">'
+  +'<span class="badge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
+  +'<div class="lname">'+esc(c.name)+'</div>'
+  +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'
+  +'<div class="src">Messaged on '+esc(fmtDate(c.claimedAt))+'</div>'
+  +'<div class="pitch">'+esc(c.pitch)+'</div>'
+  +'<div class="actions"><a class="btn wa" href="'+esc(c.link)+'" target="_blank" rel="noopener">Message Again</a>'
+  +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(c.pitch)+'">Copy Message</button></div></div>').join('')+'</div>';
+ return h;
+}
+
+/* ---- Admin claim / history view ---- */
+let ALL_CLAIMS=[],ALL_CLAIMS_STATE='idle',ALL_CLAIMS_UNSUB=null;
+function loadAllClaims(){
+ if(ALL_CLAIMS_STATE==='ready'||ALL_CLAIMS_STATE==='loading')return;
+ ALL_CLAIMS_STATE='loading';
+ ALL_CLAIMS_UNSUB=msrDb.collection('msr_claims').onSnapshot(snap=>{
+  ALL_CLAIMS=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
+    .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():0,tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():0;return tb-ta});
+  CLAIMED=new Set(ALL_CLAIMS.map(c=>c.id));CLAIMED_BY_SEC={};
+  ALL_CLAIMS.forEach(c=>{CLAIMED_BY_SEC[c.section]=(CLAIMED_BY_SEC[c.section]||0)+1});
+  ALL_CLAIMS_STATE='ready';
+  if(params().view==='admin')render(true);
+ },e=>{ALL_CLAIMS_STATE='error';if(params().view==='admin')render(true)});
+}
+function claimsOf(uid){return ALL_CLAIMS.filter(c=>c.resellerUid===uid)}
+function claimRowHTML(c,showReseller){
+ return '<div class="userrow"><div style="flex:1;min-width:200px"><b>'+esc(c.name)+'</b> <span class="tag">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
+ +(showReseller?'<br><small style="color:var(--mut)">Taken by <b>'+esc(c.resellerUsername)+'</b></small>':'')
+ +'<br><small style="color:var(--mut)">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+(c.phone?' · '+esc(c.phone):'')+'</small>'
+ +'<br><small style="color:var(--mut)">Messaged on '+esc(fmtDate(c.claimedAt))+'</small></div>'
+ +'<a class="btn wa" href="'+esc(c.link)+'" target="_blank" rel="noopener">Open</a>'
+ +'<button class="btn danger" onclick="releaseLead(\''+esc(c.id)+'\')">Release</button></div>';
+}
+async function releaseLead(id){
+ const c=ALL_CLAIMS.find(x=>x.id===id);if(!c)return;
+ if(!confirm('Release '+c.name+'?\n\nThis lead will become available to all resellers again and will be removed from '+c.resellerUsername+' history.'))return;
+ try{
+  const batch=msrDb.batch();
+  batch.delete(msrDb.collection('msr_claims').doc(id));
+  batch.delete(msrDb.collection('msr_claimed').doc(id));
+  await batch.commit();
+  toast('Lead released: '+c.name);
+ }catch(e){toast(msrErr(e))}
+}
+function adminHistoryHTML(uid){
+ const u=users().find(x=>x.uid===uid);
+ const list=claimsOf(uid);
+ return '<button class="btn ghost back" onclick="go(\'#view=admin\')">← Back to Admin Panel</button>'
+ +'<div class="anim-up"><h1 style="font-size:32px">'+esc(u?u.username:'Reseller')+' — History</h1>'
+ +'<p class="lead" style="margin:0">This reseller has messaged <b>'+list.length.toLocaleString()+'</b> lead'+(list.length===1?'':'s')+'.</p></div>'
+ +'<div class="card anim-up">'
+ +(ALL_CLAIMS_STATE!=='ready'?'<p style="color:var(--mut)">Loading history...</p>'
+   :list.length?list.map(c=>claimRowHTML(c,false)).join('')
+   :'<p style="color:var(--mut)">No leads messaged yet.</p>')
+ +'</div>';
+}
 const ADMIN_PIN='331099sg';
 const SECTIONS={
  web:{name:'Website Leads',desc:'Businesses that need a professional website.',icon:'globe'},
@@ -212,13 +354,13 @@ function closeDrawer(){burger.classList.remove('open');drawer.classList.remove('
 burger.onclick=()=>{burger.classList.toggle('open');drawer.classList.toggle('open')};
 function navHTML(){
  const s=session();let h='<a href="./">User Panel</a><a href="#" data-go>About</a>';
- if(s&&s.role==='user')h+='<a href="#view=leads" data-go>My Leads</a>';
+ if(s&&s.role==='user')h+='<a href="#view=leads" data-go>My Leads</a><a href="#view=history" data-go>My History</a>';
  if(s)h+='<button onclick="logout()">Logout ('+esc(s.name)+')</button>';
  else h+='<button onclick="openLogin()">Reseller Login</button><button onclick="openAdminLogin()">Admin Login</button>';
  document.getElementById('nav').innerHTML=h;
  document.getElementById('who').textContent=s?s.name:'';
 }
-async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;closeDrawer();toast('Logged out. See you soon.');go('#')}
+async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
 function openModal(html){document.getElementById('sheet').innerHTML=html;document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -239,7 +381,7 @@ async function doLogin(){
   const doc=await msrDb.collection('msr_users').doc(cred.user.uid).get();
   if(!doc.exists||doc.data().active===false){await msrAuth.signOut();return fail('This account is not active. Please contact Musa Store.')}
   const d=doc.data();
-  setSession({role:'user',name:d.username,uid:cred.user.uid,sections:d.sections||[]});
+  claimsReset();setSession({role:'user',name:d.username,uid:cred.user.uid,sections:d.sections||[]});ensureClaims();
   closeModal();toast('Welcome, '+d.username);go('#view=leads');
  }catch(err){fail(msrErr(err))}
 }
@@ -256,7 +398,7 @@ async function doAdminLogin(){
  try{
   await msrAuth.signInWithEmailAndPassword('admin@musastorereseller.local','MSR-Admin-'+pin+'-ZaibReseller2026!');
   await msrLoadUsers();
-  setSession({role:'admin',name:'Admin'});closeModal();toast('Welcome, Admin');go('#view=admin');
+  setSession({role:'admin',name:'Admin'});loadAllClaims();closeModal();toast('Welcome, Admin');go('#view=admin');
  }catch(err){fail(msrErr(err))}
 }
 function aboutHTML(){
@@ -272,12 +414,12 @@ function aboutHTML(){
  +Object.values(SECTIONS).map(x=>'<div class="tile"><div class="ic">'+icon(x.icon)+'</div><b>'+x.name+'</b><p>'+x.desc+'</p></div>').join('')
  +'</div>'
  +'<div class="card anim-up"><h2 style="margin-top:0">How it works</h2>'
- +'<p style="color:var(--mut);line-height:1.7">1. The Musa Store admin creates your reseller account.<br>2. You receive your username, password and login link on WhatsApp.<br>3. Login and open only the lead sections given to you.<br>4. Pick a lead, copy the ready message or tap WhatsApp and start the conversation.</p></div>';
+ +'<p style="color:var(--mut);line-height:1.7">1. The Musa Store admin creates your reseller account.<br>2. You receive your username, password and login link on WhatsApp.<br>3. Login and open only the lead sections given to you.<br>4. Pick a lead and tap the message button. That lead moves to your history and is hidden from every other reseller, so nobody else messages your customer.</p></div>';
 }
 function adminHTML(){
  const us=users();
  const total=Object.values(COUNTS).reduce((a,v)=>a+v,0);
- return '<div class="anim-up"><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts and choose exactly which lead sections each reseller can see. Total real leads: <b>'+total.toLocaleString()+'</b></p><p style="margin:16px 0 0"><a class="btn primary" href="./">Open User Panel</a></p></div>'
+ return '<div class="anim-up"><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts and choose exactly which lead sections each reseller can see. Total real leads: <b>'+total.toLocaleString()+'</b> · Taken by resellers: <b>'+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+'</b> · Still available: <b>'+(ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...')+'</b></p><p style="margin:16px 0 0"><a class="btn primary" href="./">Open User Panel</a></p></div>'
  +'<div class="card anim-zoom"><h2 style="margin-top:0">Add New Reseller</h2>'
  +'<label>Username</label><input id="nu" placeholder="Enter username">'
  +'<label>Password</label><input id="np" placeholder="Set a password">'
@@ -290,8 +432,17 @@ function adminHTML(){
  +(us.length?us.map((u,i)=>'<div class="userrow anim-r"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b><br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small><br>'
    +u.sections.map(k=>'<span class="tag">'+SECTIONS[k].name+'</span>').join(' ')+'</div>'
    +'<button class="btn wa" onclick="sendDetails('+i+')">'+icon('send').replace('<svg','<svg width="18" height="18" style="stroke:#fff;fill:none;stroke-width:2"')+' Send on WhatsApp</button>'
+   +'<span class="tag">'+(ALL_CLAIMS_STATE==='ready'?claimsOf(u.uid).length.toLocaleString():'...')+' messaged</span>'
+   +'<button class="btn" onclick="go(\'#view=admin&hist='+u.uid+'\')">View History</button>'
    +'<button class="btn danger" onclick="delUser('+i+')">Delete</button></div>').join('')
   :USERS_LOADED?'<p style="color:var(--mut)">No resellers yet. Add the first reseller above.</p>':'<p style="color:var(--mut)">Loading resellers...</p>')
+ +'</div>'
+ +'<div class="card anim-up"><h2 style="margin-top:0">Taken Leads — Who Messaged What ('+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+')</h2>'
+ +'<p style="color:var(--mut)">Every lead a reseller messages is saved here with the reseller name and time, and is hidden from all other resellers. Release makes a lead available again.</p>'
+ +(ALL_CLAIMS_STATE==='error'?'<p style="color:#b91c1c;font-weight:700">Taken leads could not load. The database rules for msr_claims / msr_claimed may not be published yet.</p>'
+   :ALL_CLAIMS_STATE!=='ready'?'<p style="color:var(--mut)">Loading taken leads...</p>'
+   :ALL_CLAIMS.length?ALL_CLAIMS.slice(0,100).map(c=>claimRowHTML(c,true)).join('')+(ALL_CLAIMS.length>100?'<p style="color:var(--mut)">Showing latest 100 of '+ALL_CLAIMS.length.toLocaleString()+'. Open a reseller history to see all of theirs.</p>':'')
+   :'<p style="color:var(--mut)">No leads taken yet. When a reseller messages a lead, it will appear here.</p>')
  +'</div>';
 }
 async function addUser(){
@@ -342,12 +493,14 @@ function group(list,key){const m={};list.forEach(l=>{m[l[key]]=(m[l[key]]||0)+1}
  return Object.entries(m).sort((a,b)=>key==='ch'?(ord.indexOf(a[0])-ord.indexOf(b[0])):(b[1]-a[1]))}
 function leadsHTML(p){
  const secs=mySections();
+ if(CLAIMS_STATE!=='ready'){ensureClaims();return claimsGateHTML('My Leads')}
  if(!p.sec){
-  return '<div class="anim-up"><h1 style="font-size:34px">My Leads</h1><p class="lead" style="margin:0">Choose a section to start.</p></div>'
-  +'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view=leads&sec='+k+'\')"><span class="count">'+(COUNTS[k]||0).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')+'</div>';
+  return '<div class="anim-up"><h1 style="font-size:34px">My Leads</h1><p class="lead" style="margin:0">Choose a section to start. Leads already messaged by any reseller are hidden.</p></div>'
+  +'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view=leads&sec='+k+'\')"><span class="count">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')
+  +'<button class="tile" onclick="go(\'#view=history\')"><span class="count">'+MY_CLAIMS.length.toLocaleString()+'</span><div class="ic">'+icon('msg')+'</div><b>My History</b><p>Leads you have messaged. Hidden from all other resellers.</p></button></div>';
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view=leads\')">Back to My Leads</button></div>';
- if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view==='leads'&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+(COUNTS[p.sec]||0).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec];
+ if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view==='leads'&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
  const hasCat=['web','need','meta'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
@@ -383,11 +536,11 @@ function leadsHTML(p){
   list=list.filter(l=>l.country===p.country&&l.city===p.city&&l.area===p.area);
   h+='<h2 class="anim-up">'+esc(p.area)+', '+esc(p.city)+' <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'
    +'<input class="search" id="q" placeholder="Search name or type..." oninput="filterCards()">'
-   +'<div id="cards" class="stagger">'+list.map(l=>leadCard(l)).join('')+'</div>';
+   +'<div id="cards" class="stagger">'+list.map(l=>leadCard(l,p.sec)).join('')+'</div>';
  }
  return h;
 }
-function leadCard(l){
+function leadCard(l,sec){
  const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source;
  const btnEn=l.ch==='whatsapp'?'Message on WhatsApp':(l.ch==='instagram'?'Message on Instagram':'Open Profile');
  return '<div class="leadcard" data-text="'+esc((l.name+' '+l.type).toLowerCase())+'">'
@@ -396,7 +549,7 @@ function leadCard(l){
  +'<div class="meta">'+chLabel(l.ch)+' · '+esc(l.country)+' · '+esc(l.city)+' · '+esc(l.area)+(l.phone?' · '+esc(l.phone):'')+'</div>'
  +'<div class="src">Lead source: '+esc(srcEn)+(l.srclink?' — <a href="'+esc(l.srclink)+'" target="_blank" rel="noopener">view source</a>':'')+'</div>'
  +'<div class="pitch">'+esc(l.pitch)+'</div>'
- +'<div class="actions"><a class="btn wa" href="'+esc(l.link)+'" target="_blank" rel="noopener">'+btnEn+'</a>'
+ +'<div class="actions"><button class="btn wa" onclick="claimLead(\''+sec+'\',\''+esc(l.id)+'\',this)">'+btnEn+'</button>'
  +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(l.pitch)+'">Copy Message</button></div></div>';
 }
 function copyPitch(btn){
@@ -408,23 +561,23 @@ function filterCards(){
  const q=document.getElementById('q').value.toLowerCase();
  document.querySelectorAll('#cards .leadcard').forEach(c=>{c.style.display=c.dataset.text.includes(q)?'':'none'});
 }
-function render(){
+function render(keep){
  navHTML();
  const p=params(),s=session(),app=document.getElementById('app');
- window.scrollTo({top:0,behavior:'smooth'});
+ if(!keep)window.scrollTo({top:0,behavior:'smooth'});
  if(p.view==='admin'){
   if(!s||s.role!=='admin'){app.innerHTML=aboutHTML();openAdminLogin();return}
-  app.innerHTML=adminHTML();
+  loadAllClaims();app.innerHTML=p.hist?adminHistoryHTML(p.hist):adminHTML();
   if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser){msrLoadUsers().then(()=>{if(params().view==='admin')render()}).catch(()=>{})}
   return;
  }
- if(p.view==='leads'){
+ if(p.view==='leads'||p.view==='history'){
   if(!s||s.role!=='user'){app.innerHTML=aboutHTML();openLogin();return}
-  app.innerHTML=leadsHTML(p);return;
+  app.innerHTML=p.view==='history'?historyHTML():leadsHTML(p);return;
  }
  app.innerHTML=aboutHTML();
 }
-window.addEventListener('hashchange',render);
+window.addEventListener('hashchange',()=>render());
 if(location.pathname.endsWith('ms-8f3k9q2x7p.html')&&!location.hash)location.hash='view=admin';
 if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'&&!USERS_LOADED)msrLoadUsers().then(()=>{if(params().view==='admin')render()}).catch(()=>{})});
 render();

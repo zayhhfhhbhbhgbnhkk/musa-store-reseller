@@ -200,8 +200,8 @@ function chIcon(c){c=(c||'').toLowerCase();if(c==='whatsapp')return'msg';if(c===
 function chLabel(c){const m={whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',threads:'Threads',x:'X',youtube:'YouTube',olx:'OLX',linkedin:'LinkedIn'};return m[String(c).toLowerCase()]||c}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function users(){return USERS}
-function session(){try{return JSON.parse(localStorage.getItem('msr_session'))}catch(e){return null}}
-function setSession(s){s?localStorage.setItem('msr_session',JSON.stringify(s)):localStorage.removeItem('msr_session')}
+function session(){try{const s=JSON.parse(localStorage.getItem('msr_admin_session'));if(s&&s.role==='admin')return s;const u=JSON.parse(localStorage.getItem('msr_user_session'));if(u&&u.role==='user')return u;const o=JSON.parse(localStorage.getItem('msr_session'));return o||null}catch(e){return null}}
+function setSession(s){if(s&&s.role==='admin')localStorage.setItem('msr_admin_session',JSON.stringify(s));else if(s&&s.role==='user')localStorage.setItem('msr_user_session',JSON.stringify(s));else{localStorage.removeItem('msr_admin_session');localStorage.removeItem('msr_user_session');localStorage.removeItem('msr_session')}}
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200)}
 function params(){const p={};location.hash.replace(/^#/,'').split('&').forEach(kv=>{const[a,b]=kv.split('=');if(a)p[a]=decodeURIComponent(b||'')});return p}
 function href(p){return '#'+Object.entries(p).filter(([k,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&')}
@@ -211,7 +211,7 @@ const burger=document.getElementById('burger'),drawer=document.getElementById('d
 function closeDrawer(){burger.classList.remove('open');drawer.classList.remove('open')}
 burger.onclick=()=>{burger.classList.toggle('open');drawer.classList.toggle('open')};
 function navHTML(){
- const s=session();let h='<a href="#" data-go>About</a>';
+ const s=session();let h='<a href="./">User Panel</a><a href="#" data-go>About</a>';
  if(s&&s.role==='user')h+='<a href="#view=leads" data-go>My Leads</a>';
  if(s)h+='<button onclick="logout()">Logout ('+esc(s.name)+')</button>';
  else h+='<button onclick="openLogin()">Reseller Login</button><button onclick="openAdminLogin()">Admin Login</button>';
@@ -277,11 +277,11 @@ function aboutHTML(){
 function adminHTML(){
  const us=users();
  const total=Object.values(COUNTS).reduce((a,v)=>a+v,0);
- return '<div class="anim-up"><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts and choose exactly which lead sections each reseller can see. Total real leads: <b>'+total.toLocaleString()+'</b></p></div>'
+ return '<div class="anim-up"><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts and choose exactly which lead sections each reseller can see. Total real leads: <b>'+total.toLocaleString()+'</b></p><p style="margin:16px 0 0"><a class="btn primary" href="./">Open User Panel</a></p></div>'
  +'<div class="card anim-zoom"><h2 style="margin-top:0">Add New Reseller</h2>'
- +'<label>Username</label><input id="nu" placeholder="e.g. ahmed786">'
+ +'<label>Username</label><input id="nu" placeholder="Enter username">'
  +'<label>Password</label><input id="np" placeholder="Set a password">'
- +'<label>Reseller WhatsApp Number</label><input id="nw" inputmode="tel" placeholder="e.g. 923001234567">'
+ +'<label>Reseller WhatsApp Number</label><input id="nw" inputmode="tel" placeholder="Country code + number">'
  +'<label>Lead sections this reseller can see</label><div class="checks" id="nsecs">'
  +Object.entries(SECTIONS).map(([k,v])=>'<label class="check"><input type="checkbox" value="'+k+'" onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:#e8efff;display:grid;place-items:center"><span style="width:24px;height:24px;display:block;color:var(--blue)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">'+ICONS[v.icon]+'</svg></span></span><span><b>'+v.name+'</b><br><small style="color:var(--mut)">'+(COUNTS[k]||0).toLocaleString()+' leads</small></span></label>').join('')
  +'</div><div class="err" id="nerr"></div>'

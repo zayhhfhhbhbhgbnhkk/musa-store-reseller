@@ -240,17 +240,31 @@ function leadKind(l){
 }
 function kindBadge(l){return '<span class="kindbadge">'+esc(leadKind(l))+'</span>'}
 
-/* Direct chat links: Facebook username/id -> Messenger chat (m.me),
-   Instagram username -> ig.me chat. Post/reel/group links have no chat,
-   so they open as-is with a clear label. Pitch is copied for paste
-   because Messenger/Instagram cannot prefill text. */
+/* Direct app deep links (mobile-first).
+   Android: intent:// links force the real app (Messenger / Instagram /
+   Facebook / Threads / X / YouTube / LinkedIn / OLX) instead of a web
+   page, with the https link as fallback if the app is not installed.
+   iOS/desktop: universal https links (m.me, ig.me, wa.me) open the app.
+   WhatsApp pre-fills the message text. Messenger/Instagram do NOT allow
+   text pre-fill, so the pitch is auto-copied and the reseller only
+   pastes + sends. Comment leads open the post/video in its app with
+   the pitch copied for the comment box. */
 function normUrl(raw){raw=String(raw||'').trim();if(raw&&!/^[a-z][a-z0-9+.-]*:/i.test(raw))raw='https://'+raw.replace(/^\/+/,'');return raw}
+const IS_ANDROID=/Android/i.test(navigator.userAgent||'');
+function appIntent(httpsUrl,pkg){
+ try{const u=new URL(httpsUrl);
+  return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(httpsUrl)+';end';
+ }catch(e){return httpsUrl}
+}
 function leadTarget(l){
- const raw=normUrl(l.link);const ch=String(l.ch||'').toLowerCase();
- let u;try{u=new URL(raw)}catch(e){return{url:raw||'#',label:'Open Profile',copy:true}}
+ const raw=normUrl(l.link);const ch=String(l.ch||l.channel||'').toLowerCase();
+ const kind=String(l.kind||'');
+ let u;try{u=new URL(raw)}catch(e){return{url:raw||'#',label:'Open Profile — Paste & Send',copy:true,hint:'Message auto-copies — paste it there and send.'}}
  const host=u.hostname.replace(/^www\./,'').toLowerCase();
  const parts=u.pathname.split('/').filter(Boolean);
- if(ch==='whatsapp')return{url:raw,label:'Message on WhatsApp',copy:false};
+ const T=(url,pkg,label,copy,hint)=>({url:url,appUrl:(IS_ANDROID&&pkg)?appIntent(url,pkg):null,label:label,copy:copy,hint:hint});
+ if(ch==='whatsapp'||host==='wa.me')
+  return T(raw,'com.whatsapp','Message on WhatsApp — Just Send',false,'Message is ready inside WhatsApp — just tap send.');
  if(ch==='facebook'){
   let user='';
   if(host==='m.me'||host==='messenger.com')user=parts[0]||'';
@@ -259,28 +273,57 @@ function leadTarget(l){
    else if(parts[0]==='people')user=parts[2]||'';
    else if(parts.length&&!['groups','reel','watch','videos','video','photo','photos','share','events','marketplace','search','story.php','login','pages','hashtag'].includes(parts[0]))user=parts[0];
   }
-  if(user&&/^[A-Za-z0-9.]+$/.test(user))return{url:'https://m.me/'+user,label:'Message on Messenger',copy:true};
-  return{url:raw,label:host.endsWith('facebook.com')?'Open Facebook Post':'Open Link',copy:true};
+  if(user&&/^[A-Za-z0-9.]+$/.test(user))
+   return T('https://m.me/'+user,'com.facebook.orca','Message on Messenger — Paste & Send',true,'Opens Messenger app. Message auto-copies — paste in the chat and send.');
+  if(host.endsWith('facebook.com'))
+   return T(raw,'com.facebook.katana','Open Facebook Post — Comment, Paste & Send',true,'Opens the post in Facebook app. Message auto-copies — paste it in the comments and send.');
+  return T(raw,null,'Open Link — Paste & Send',true,'Message auto-copies — paste it there and send.');
  }
  if(ch==='instagram'){
-  if(host==='ig.me')return{url:raw,label:'Message on Instagram',copy:true};
-  if(host.endsWith('instagram.com')&&parts.length&&!['p','reel','reels','stories','explore'].includes(parts[0]))
-   return{url:'https://ig.me/m/'+parts[0],label:'Message on Instagram',copy:true};
-  return{url:raw,label:'Open Instagram Post',copy:true};
+  let user='';
+  if(host==='ig.me')user=parts[1]||parts[0]||'';
+  else if(host.endsWith('instagram.com')&&parts.length&&!['p','reel','reels','stories','explore'].includes(parts[0]))user=parts[0];
+  if(user&&/^[A-Za-z0-9._]+$/.test(user))
+   return T('https://ig.me/m/'+user,'com.instagram.android','Message on Instagram — Paste & Send',true,'Opens Instagram app DM. Message auto-copies — paste in the chat and send.');
+  return T(raw,'com.instagram.android','Open Instagram Post — Comment, Paste & Send',true,'Opens the post in Instagram app. Message auto-copies — paste it in the comments and send.');
  }
- if(ch==='threads')return{url:raw,label:host.includes('threads.')?'Open Threads Profile':'Open Link',copy:true};
- if(ch==='x'||ch==='twitter')return{url:raw,label:(host==='x.com'||host==='twitter.com')?(parts[1]==='status'?'Open X Post':'Open X Profile'):'Open Link',copy:true};
- if(ch==='youtube')return{url:raw,label:(host.endsWith('youtube.com')||host==='youtu.be')?((parts[0]&&parts[0][0]==='@')||['channel','c','user'].includes(parts[0])?'Open YouTube Channel':'Open YouTube Video'):'Open Link',copy:true};
- if(ch==='linkedin')return{url:raw,label:parts[0]==='in'?'Open LinkedIn Profile':'Open LinkedIn Post',copy:true};
- if(ch==='olx')return{url:raw,label:'Open OLX Ad',copy:true};
- return{url:raw,label:'Open Profile',copy:true};
+ if(ch==='threads'&&host.includes('threads.'))
+  return T(raw,'com.instagram.barcelona','Open Threads — Paste & Send',true,'Opens Threads app. Message auto-copies — paste it in DM/reply and send.');
+ if((ch==='x'||ch==='twitter')&&(host==='x.com'||host==='twitter.com')){
+  const isPost=parts[1]==='status';
+  return T(raw,'com.twitter.android',isPost?'Open X Post — Reply, Paste & Send':'Open X Profile — DM, Paste & Send',true,'Opens X app. Message auto-copies — paste it and send.');
+ }
+ if(ch==='youtube'&&(host.endsWith('youtube.com')||host==='youtu.be')){
+  const isChannel=(parts[0]&&parts[0][0]==='@')||['channel','c','user'].includes(parts[0]);
+  return T(raw,'com.google.android.youtube',isChannel?'Open YouTube Channel — Paste & Send':'Open YouTube Video — Comment, Paste & Send',true,isChannel?'Opens YouTube app. Message auto-copies — paste it and send.':'Opens the video in YouTube app. Message auto-copies — paste it in the comments and send.');
+ }
+ if(ch==='linkedin'&&host.endsWith('linkedin.com'))
+  return T(raw,'com.linkedin.android',parts[0]==='in'?'Open LinkedIn — Message, Paste & Send':'Open LinkedIn Post — Comment, Paste & Send',true,'Opens LinkedIn app. Message auto-copies — paste it and send.');
+ if(ch==='olx'&&host.includes('olx.'))
+  return T(raw,'com.olx.pk','Open OLX Ad — Chat, Paste & Send',true,'Opens OLX. Message auto-copies — paste it in seller chat and send.');
+ if(/comment/i.test(kind))
+  return T(raw,null,'Open Post — Comment, Paste & Send',true,'Message auto-copies — paste it in the comments and send.');
+ return T(raw,null,'Open Profile — Paste & Send',true,'Message auto-copies — paste it there and send.');
 }
-function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t)}catch(e){}return Promise.resolve()}
+function copyText(t){
+ /* Synchronous copy first: the app opens immediately after the click,
+    so an async clipboard promise can be lost on mobile. */
+ let ok=false;
+ try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);
+  ok=document.execCommand('copy');ta.remove()}catch(e){}
+ if(!ok&&navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(()=>{});
+ return ok;
+}
+function openTarget(t,pitch){
+ if(t.copy)copyText(pitch||'');
+ if(t.appUrl){window.location.href=t.appUrl}
+ else window.open(t.url,'_blank');
+}
 function openLeadLink(btn){
- const t=leadTarget({ch:btn.getAttribute('data-ch'),link:btn.getAttribute('data-link')});
- if(t.copy)copyText(btn.getAttribute('data-pitch')||'');
- window.open(t.url,'_blank');
- if(t.copy)toast('Message copied — paste it in the chat');
+ const t=leadTarget({ch:btn.getAttribute('data-ch'),link:btn.getAttribute('data-link'),kind:btn.getAttribute('data-kind')||''});
+ openTarget(t,btn.getAttribute('data-pitch')||'');
+ if(t.copy)toast('Message copied — paste it and send');
 }
 
 /* One click: WhatsApp opens at once, the lead moves to history and hides
@@ -291,15 +334,14 @@ function claimLead(sec,id,btn){
  const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
  if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
  const target=leadTarget(l);
- if(target.copy)copyText(l.pitch);
- window.open(target.url,'_blank');
+ openTarget(target,l.pitch);
  if(PENDING.some(p=>p.id===id))return;
  const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:target.url,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
  PENDING.push({sec:sec,id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
  if(!CLAIMED.has(id)){CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1}
  if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:sec,claimedAt:Date.now()},lead));
  removeCardDOM(id);updateAvailDOM();
- toast(target.copy?'Lead in history — message copied, paste it in the chat':'Lead moved to your history');
+ toast(target.copy?'Lead in history — message copied, paste it and send':'Lead in history — message ready, just send');
  processQueue();
 }
 function queueDone(item){PENDING=PENDING.filter(p=>!(p.id===item.id&&p.uid===item.uid));savePending()}
@@ -359,7 +401,7 @@ function historyCardHTML(c){
   +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'
   +'<div class="src">Messaged on '+esc(fmtDate(c.claimedAt))+'</div>'
   +'<div class="pitch">'+esc(c.pitch)+'</div>'
-  +'<div class="actions"><button class="btn wa" onclick="openLeadLink(this)" data-ch="'+esc(c.channel)+'" data-link="'+esc(c.link)+'" data-pitch="'+esc(c.pitch)+'">Message Again</button>'
+  +'<div class="actions"><button class="btn wa" onclick="openLeadLink(this)" data-ch="'+esc(c.channel)+'" data-link="'+esc(c.link)+'" data-kind="'+esc(c.kind||'')+'" data-pitch="'+esc(c.pitch)+'">'+esc(leadTarget(c).label)+'</button>'
   +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(c.pitch)+'">Copy Message</button></div></div>';
 }
 function paintHistory(){
@@ -574,7 +616,7 @@ function leadsHTML(p){
 }
 function leadCard(l,sec){
  const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source;
- const btnEn=leadTarget(l).label;
+ const tgt=leadTarget(l);const btnEn=tgt.label;
  return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type).toLowerCase())+'">'
  +kindBadge(l)+'<span class="badge">'+esc(l.type)+'</span>'
  +'<div class="lname">'+esc(l.name)+'</div>'
@@ -582,7 +624,8 @@ function leadCard(l,sec){
  +'<div class="src">Lead source: '+esc(srcEn)+(l.srclink?' — <a href="'+esc(normUrl(l.srclink))+'" target="_blank" rel="noopener">view source</a>':'')+'</div>'
  +'<div class="pitch">'+esc(l.pitch)+'</div>'
  +'<div class="actions"><button class="btn wa" onclick="claimLead(\''+sec+'\',\''+esc(l.id)+'\',this)">'+btnEn+'</button>'
- +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(l.pitch)+'">Copy Message</button></div></div>';
+ +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(l.pitch)+'">Copy Message</button></div>'
+ +'<div class="src" style="margin-top:8px">'+esc(tgt.hint)+'</div></div>';
 }
 function copyPitch(btn){
  const t=btn.getAttribute('data-pitch');

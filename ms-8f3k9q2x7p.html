@@ -14,21 +14,21 @@ a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
 @keyframes shimmer{from{background-position:0% 50%}to{background-position:200% 50%}}
 @keyframes orb{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-24px) scale(1.12)}}
-.anim-up{animation:fadeUp .55s cubic-bezier(.22,1,.36,1) both}
-.anim-zoom{animation:zoomIn .45s cubic-bezier(.22,1,.36,1) both}
-.anim-r{animation:slideR .45s cubic-bezier(.22,1,.36,1) both}
-.stagger>*{animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both}
-.stagger>*:nth-child(1){animation-delay:.03s}.stagger>*:nth-child(2){animation-delay:.09s}.stagger>*:nth-child(3){animation-delay:.15s}.stagger>*:nth-child(4){animation-delay:.21s}.stagger>*:nth-child(5){animation-delay:.27s}.stagger>*:nth-child(6){animation-delay:.33s}.stagger>*:nth-child(7){animation-delay:.39s}.stagger>*:nth-child(8){animation-delay:.45s}.stagger>*:nth-child(n+9){animation-delay:.5s}
+.anim-up{animation:fadeUp .28s cubic-bezier(.22,1,.36,1) both}
+.anim-zoom{animation:zoomIn .25s cubic-bezier(.22,1,.36,1) both}
+.anim-r{animation:slideR .25s cubic-bezier(.22,1,.36,1) both}
+.stagger>*{animation:fadeUp .28s cubic-bezier(.22,1,.36,1) both}
+.stagger>*:nth-child(1){animation-delay:.01s}.stagger>*:nth-child(2){animation-delay:.03s}.stagger>*:nth-child(3){animation-delay:.05s}.stagger>*:nth-child(4){animation-delay:.07s}.stagger>*:nth-child(5){animation-delay:.09s}.stagger>*:nth-child(6){animation-delay:.11s}.stagger>*:nth-child(7){animation-delay:.13s}.stagger>*:nth-child(8){animation-delay:.15s}.stagger>*:nth-child(n+9){animation-delay:.16s}
 .leaving{animation:leave .28s ease both!important}
 @keyframes leave{to{opacity:0;transform:translateY(14px) scale(.98)}}
-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);animation:slideL .5s both}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
 .hwrap{max-width:980px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
-.hwrap img{width:46px;height:46px;object-fit:contain;animation:floaty 4s ease-in-out infinite}
+.hwrap img{width:46px;height:46px;object-fit:contain}
 .brand{font-weight:900;font-size:19px;line-height:1.1}.brand small{display:block;color:var(--blue);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .spacer{flex:1}
 .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:11px 20px;font-weight:800;font-size:15px;transition:transform .2s,box-shadow .2s;background:#e8efff;color:var(--blue)}
 .btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.96)}
-.btn.primary{background:linear-gradient(90deg,var(--blue),var(--blue2),var(--blue));background-size:200% 100%;animation:shimmer 3s linear infinite;color:#fff;box-shadow:0 10px 24px rgba(11,92,255,.35)}
+.btn.primary{background:linear-gradient(90deg,var(--blue),var(--blue2),var(--blue));background-size:200% 100%;color:#fff;box-shadow:0 10px 24px rgba(11,92,255,.35)}
 .btn.wa{background:var(--wa);color:#fff;box-shadow:0 8px 20px rgba(37,211,102,.35)}
 .btn.danger{background:#fee2e2;color:#b91c1c}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .burger{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;transition:transform .25s}
@@ -36,16 +36,16 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdro
 .burger.open span:nth-child(1){transform:translateY(7.7px) rotate(45deg)}
 .burger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
 .burger.open span:nth-child(3){transform:translateY(-7.7px) rotate(-45deg)}
-.drawer{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.22,1,.36,1),opacity .4s;opacity:0;background:#fff;border-bottom:1px solid var(--line)}
+.drawer{max-height:0;overflow:hidden;transition:max-height .25s ease,opacity .2s;opacity:0;background:#fff;border-bottom:1px solid var(--line)}
 .drawer.open{max-height:420px;opacity:1}
 .drawer nav{max-width:980px;margin:auto;padding:10px 16px 16px;display:grid;gap:8px}
-.drawer a,.drawer button{padding:14px 16px;border-radius:14px;background:#f4f7ff;font-weight:700;text-align:left;border:0;font-size:15px;transform:translateX(-24px);opacity:0;transition:.4s}
+.drawer a,.drawer button{padding:14px 16px;border-radius:14px;background:#f4f7ff;font-weight:700;text-align:left;border:0;font-size:15px;transform:translateX(-12px);opacity:0;transition:.2s}
 .drawer.open a,.drawer.open button{transform:none;opacity:1}
-.drawer.open nav>*:nth-child(2){transition-delay:.06s}.drawer.open nav>*:nth-child(3){transition-delay:.12s}.drawer.open nav>*:nth-child(4){transition-delay:.18s}
+.drawer.open nav>*:nth-child(2){transition-delay:.02s}.drawer.open nav>*:nth-child(3){transition-delay:.04s}.drawer.open nav>*:nth-child(4){transition-delay:.06s}
 main{max-width:980px;margin:auto;padding:18px 16px 90px;position:relative}
-.orb{position:absolute;border-radius:50%;filter:blur(50px);opacity:.35;pointer-events:none;animation:orb 9s ease-in-out infinite}
+.orb{display:none}
 .hero{position:relative;text-align:center;padding:34px 10px 8px}
-.hero img{width:150px;height:150px;object-fit:contain;animation:floaty 4.5s ease-in-out infinite,zoomIn .7s both;filter:drop-shadow(0 22px 30px rgba(11,92,255,.3))}
+.hero img{width:150px;height:150px;object-fit:contain;animation:zoomIn .35s both;filter:drop-shadow(0 22px 30px rgba(11,92,255,.3))}
 h1{font-size:clamp(30px,7vw,48px);margin:10px 0 6px;font-weight:950;letter-spacing:-.02em}
 h1 .grad{background:linear-gradient(90deg,var(--blue),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{color:var(--mut);font-size:17px;max-width:620px;margin:0 auto 22px;line-height:1.55}
@@ -53,7 +53,7 @@ h1 .grad{background:linear-gradient(90deg,var(--blue),var(--blue2));-webkit-back
 .tile{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:left;box-shadow:0 10px 30px rgba(7,20,46,.06);transition:transform .25s,box-shadow .25s;width:100%}
 .tile:hover{transform:translateY(-6px) scale(1.015);box-shadow:0 22px 44px rgba(11,92,255,.16)}
 .tile:active{transform:scale(.97)}
-.tile .ic{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#e8efff,#d3e7ff);display:grid;place-items:center;margin-bottom:12px;animation:pop .5s both}
+.tile .ic{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#e8efff,#d3e7ff);display:grid;place-items:center;margin-bottom:12px}
 .tile .ic svg{width:30px;height:30px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tile b{font-size:18px;display:block}.tile p{color:var(--mut);margin:6px 0 0;line-height:1.45;font-size:14px}
 .tile .count{float:right;background:var(--blue);color:#fff;font-weight:900;border-radius:999px;padding:5px 12px;font-size:14px}
@@ -66,16 +66,16 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(11,92,2
 .check:hover{transform:translateX(4px)}
 .check input{width:22px;height:22px;accent-color:var(--blue)}
 .check.on{border-color:var(--blue);background:#eef4ff;box-shadow:0 8px 20px rgba(11,92,255,.12)}
-.rowbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:11px;font-weight:750;font-size:16px;transition:transform .22s,box-shadow .22s;box-shadow:0 6px 18px rgba(7,20,46,.05)}
+.rowbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:11px;font-weight:750;font-size:16px;box-shadow:0 6px 18px rgba(7,20,46,.05);content-visibility:auto;contain-intrinsic-size:auto 78px}
 .rowbtn:hover{transform:translateX(6px);box-shadow:0 14px 30px rgba(11,92,255,.14)}
 .rowbtn:active{transform:scale(.98)}
 .rowbtn .n{margin-left:auto;background:#e8efff;color:var(--blue);font-weight:900;border-radius:999px;padding:5px 12px}
 .rowbtn img.flag{width:38px;height:28px;object-fit:cover;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 .rowbtn .ic{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:linear-gradient(135deg,#e8efff,#d3e7ff);display:grid;place-items:center}
 .rowbtn .ic svg{width:25px;height:25px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.crumb{color:var(--mut);font-size:14px;margin:12px 2px;animation:fadeIn .4s both}.crumb b{color:var(--blue)}
+.crumb{color:var(--mut);font-size:14px;margin:12px 2px}.crumb b{color:var(--blue)}
 .back{margin-top:6px}
-.leadcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(7,20,46,.06);transition:transform .22s}
+.leadcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(7,20,46,.06);content-visibility:auto;contain-intrinsic-size:auto 320px}
 .leadcard:hover{transform:translateY(-3px)}
 .badge{display:inline-block;background:#fff4d6;color:#92600a;font-weight:800;font-size:12px;padding:5px 11px;border-radius:999px}
 .lname{font-weight:900;font-size:18px;margin-top:7px}
@@ -83,11 +83,11 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(11,92,2
 .src{color:#b45309;font-size:13.5px;font-weight:700;margin:5px 0}.src a{color:var(--blue);text-decoration:underline}
 .pitch{color:var(--mut);font-size:14px;line-height:1.55;background:#f7faff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;white-space:pre-wrap;word-break:break-word}
 .actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1;justify-content:center;min-width:150px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--dark);color:#fff;padding:14px 22px;border-radius:999px;font-weight:750;z-index:99;transition:transform .45s cubic-bezier(.22,1,.36,1);box-shadow:0 18px 40px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--dark);color:#fff;padding:14px 22px;border-radius:999px;font-weight:750;z-index:99;transition:transform .25s ease;box-shadow:0 18px 40px rgba(0,0,0,.3);max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
-.modal{position:fixed;inset:0;background:rgba(7,20,46,.55);backdrop-filter:blur(6px);z-index:80;display:grid;place-items:end center;opacity:0;pointer-events:none;transition:opacity .35s}
+.modal{position:fixed;inset:0;background:rgba(7,20,46,.55);z-index:80;display:grid;place-items:end center;opacity:0;pointer-events:none;transition:opacity .2s}
 .modal.open{opacity:1;pointer-events:auto}
-.sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:26px 22px 34px;transform:translateY(100%);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:26px 22px 34px;transform:translateY(100%);transition:transform .28s ease}
 .modal.open .sheet{transform:none}
 @media(min-width:640px){.modal{place-items:center}.sheet{border-radius:28px;transform:translateY(40px) scale(.96)}.modal.open .sheet{transform:none}}
 .sheet h2{margin:0 0 4px;font-size:25px}.sheet .sub{color:var(--mut)}
@@ -133,7 +133,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
 <script>
 const COUNTS={"web": 5639, "tb": 1013, "need": 7, "job": 851, "meta": 795};const LEADS={};const LEADS_LOADING={};
 function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----
@@ -145,90 +145,148 @@ function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(
    Dono ek transaction mein bante hain: pehle claim karne wala jeet-ta hai,
    dusre ko "already taken" milta hai. Lead data file mein rehti hai,
    sirf sab resellers ke saamne se permanent hide ho jati hai. */
-let CLAIMED=new Set(),CLAIMED_BY_SEC={},MY_CLAIMS=[],CLAIMS_STATE='idle',CLAIMS_ERR='',CLAIM_UNSUB=[];
+let CLAIMED=new Set(),CLAIMED_BY_SEC={},MY_CLAIMS=[],CLAIMS_STATE='idle',CLAIMS_ERR='',CLAIM_UNSUB=[],HISTORY_STATE='idle';
+let PENDING=[],QUEUE_RUNNING=false,QUEUE_TIMER=null;
 function availCount(sec){return Math.max(0,(COUNTS[sec]||0)-(CLAIMED_BY_SEC[sec]||0))}
 function fmtDate(ts){try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);if(isNaN(d))return '';return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
-function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR=''}
+function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR='';HISTORY_STATE='idle'}
 function waitAuthUser(){return new Promise(res=>{if(!msrAuth)return res(null);if(msrAuth.currentUser)return res(msrAuth.currentUser);
  const t=setTimeout(()=>res(msrAuth.currentUser),4000);const un=msrAuth.onAuthStateChanged(u=>{if(u){clearTimeout(t);un();res(u)}})})}
-async function ensureClaims(){
+function updateAvailDOM(){document.querySelectorAll('[data-avail]').forEach(el=>{el.textContent=availCount(el.getAttribute('data-avail')).toLocaleString()});
+ document.querySelectorAll('[data-histcount]').forEach(el=>{el.textContent=MY_CLAIMS.length.toLocaleString()})}
+function removeCardDOM(id){const el=document.querySelector('[data-leadid="'+id+'"]');if(el)el.remove()}
+function loadCachedHistory(uid){try{const c=JSON.parse(localStorage.getItem('msr_hist_'+uid)||'[]');if(Array.isArray(c))MY_CLAIMS=c}catch(e){}}
+function saveCachedHistory(uid){try{localStorage.setItem('msr_hist_'+uid,JSON.stringify(MY_CLAIMS.slice(0,300).map(c=>Object.assign({},c,{claimedAt:c.claimedAt&&c.claimedAt.toMillis?c.claimedAt.toMillis():c.claimedAt}))))}catch(e){}}
+function loadPending(){try{PENDING=JSON.parse(localStorage.getItem('msr_pending_v1')||'[]');if(!Array.isArray(PENDING))PENDING=[]}catch(e){PENDING=[]}}
+function savePending(){try{localStorage.setItem('msr_pending_v1',JSON.stringify(PENDING))}catch(e){}}
+loadPending();
+function ensureClaims(){
  if(CLAIMS_STATE==='ready'||CLAIMS_STATE==='loading')return;
  const s=session();if(!s||s.role!=='user')return;
- CLAIMS_STATE='loading';
- try{
-  const u=await waitAuthUser();
-  if(!u||u.uid!==s.uid)throw {code:'login-again'};
-  let firstClaimed=true,firstMine=true;
-  await new Promise((resolve,reject)=>{
-   const done=()=>{if(!firstClaimed&&!firstMine)resolve()};
-   CLAIM_UNSUB.push(msrDb.collection('msr_claimed').onSnapshot(snap=>{
-     const before=CLAIMED.size;CLAIMED=new Set();CLAIMED_BY_SEC={};
-     snap.forEach(d=>{CLAIMED.add(d.id);const sec=d.data().section;CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1});
-     if(firstClaimed){firstClaimed=false;done()}
-     else if(CLAIMED.size!==before&&['leads','history'].includes(params().view))render(true);
-   },reject));
-   CLAIM_UNSUB.push(msrDb.collection('msr_claims').where('resellerUid','==',s.uid).onSnapshot(snap=>{
-     MY_CLAIMS=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
-       .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():0,tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():0;return tb-ta});
-     if(firstMine){firstMine=false;done()}
-     else if(params().view==='history')render(true);
-   },reject));
-  });
-  CLAIMS_STATE='ready';
-  if(['leads','history'].includes(params().view))render(true);
- }catch(e){
-  CLAIMS_STATE='error';
-  CLAIMS_ERR=(e&&e.code==='login-again')?'Please login again to open your leads.':'Lead protection could not load. Please check your connection and try again.';
-  if(['leads','history'].includes(params().view))render(true);
- }
+ CLAIMS_STATE='loading';loadCachedHistory(s.uid);
+ // Pending (not yet saved) claims stay hidden + in history right away.
+ PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}
+  if(!MY_CLAIMS.some(c=>c.id===p.id))MY_CLAIMS.unshift(Object.assign({id:p.id,section:p.sec,claimedAt:p.at},p.lead))});
+ waitAuthUser().then(u=>{
+  if(!u||u.uid!==s.uid){CLAIMS_STATE='error';CLAIMS_ERR='Please login again to open your leads.';return}
+  let first=true;
+  CLAIM_UNSUB.push(msrDb.collection('msr_claimed').onSnapshot(snap=>{
+   if(first){first=false;CLAIMED=new Set();CLAIMED_BY_SEC={};
+    snap.forEach(d=>{CLAIMED.add(d.id);const sec=d.data().section;CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1});
+    PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}});
+    CLAIMS_STATE='ready';updateAvailDOM();
+    // Hide any taken cards already on screen, without rebuilding the page.
+    document.querySelectorAll('[data-leadid]').forEach(el=>{if(CLAIMED.has(el.getAttribute('data-leadid'))&&!PENDING.some(p=>p.id===el.getAttribute('data-leadid')))el.remove()});
+   }else{
+    snap.docChanges().forEach(ch=>{const sec=ch.doc.data().section;
+     if(ch.type==='added'&&!CLAIMED.has(ch.doc.id)){CLAIMED.add(ch.doc.id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1;removeCardDOM(ch.doc.id)}
+     if(ch.type==='removed'&&CLAIMED.has(ch.doc.id)&&!PENDING.some(p=>p.id===ch.doc.id)){CLAIMED.delete(ch.doc.id);CLAIMED_BY_SEC[sec]=Math.max(0,(CLAIMED_BY_SEC[sec]||1)-1)}
+    });updateAvailDOM();
+   }
+  },e=>{CLAIMS_STATE='error';CLAIMS_ERR='Lead protection could not load. Please check your connection and try again.'}));
+  CLAIM_UNSUB.push(msrDb.collection('msr_claims').where('resellerUid','==',s.uid).onSnapshot(snap=>{
+   const fromDb=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+   const pend=PENDING.filter(p=>p.uid===s.uid&&!fromDb.some(c=>c.id===p.id))
+     .map(p=>Object.assign({id:p.id,section:p.sec,claimedAt:p.at},p.lead));
+   MY_CLAIMS=pend.concat(fromDb)
+     .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():(a.claimedAt||0),tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():(b.claimedAt||0);return tb-ta});
+   HISTORY_STATE='ready';saveCachedHistory(s.uid);updateAvailDOM();
+   if(params().view==='history')paintHistory();
+  },e=>{HISTORY_STATE='error'}));
+  processQueue();
+ });
 }
-function claimsGateHTML(title){
- if(CLAIMS_STATE==='error')return '<div class="card anim-zoom"><h2 style="margin-top:0">'+title+'</h2><p style="color:var(--mut)">'+esc(CLAIMS_ERR)+'</p><button class="btn primary" onclick="CLAIMS_STATE=\'idle\';ensureClaims();render(true)">Try Again</button> <button class="btn" onclick="logout()">Login Again</button></div>';
- return '<div class="card anim-zoom"><h2 style="margin-top:0">'+title+'</h2><p style="color:var(--mut)">Loading your leads...</p></div>';
-}
-async function claimLead(sec,id,btn){
+/* One click: WhatsApp opens at once, the lead moves to history and hides
+   from everyone else. Saving runs in the background with retry + a saved
+   queue, so a weak connection never blocks the message. */
+function claimLead(sec,id,btn){
  const s=session();if(!s||s.role!=='user')return;
  const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
- if(!confirm('Message this lead?\n\nOnce you message '+l.name+', this lead will move to your history and will not be shown to any other reseller.'))return;
- const win=window.open('about:blank','_blank');
- if(btn){btn.disabled=true;btn.textContent='Saving...'}
- try{
-  const u=await waitAuthUser();if(!u||u.uid!==s.uid)throw {code:'login-again'};
-  const claimedRef=msrDb.collection('msr_claimed').doc(id);
-  const claimRef=msrDb.collection('msr_claims').doc(id);
-  await msrDb.runTransaction(async tx=>{
-   const a=await tx.get(claimedRef);const b=await tx.get(claimRef);
-   if(a.exists||b.exists)throw {code:'already-taken'};
-   const now=firebase.firestore.FieldValue.serverTimestamp();
-   tx.set(claimedRef,{section:sec,leadId:id,claimedAt:now});
-   tx.set(claimRef,{leadId:id,section:sec,name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:l.link,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name,claimedAt:now});
-  });
-  CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1;
-  toast('Lead saved to your history');
-  if(win)win.location=l.link;else window.open(l.link,'_blank');
-  render(true);
- }catch(e){
-  if(win)try{win.close()}catch(_){}
-  if(e&&e.code==='already-taken'){CLAIMED.add(id);toast('This lead was just taken by another reseller.');render(true)}
-  else if(e&&e.code==='login-again'){toast('Please login again, then message this lead.');if(btn){btn.disabled=false;btn.textContent='Message'}}
-  else{toast('Could not save this lead. Please check your connection and try again.');if(btn){btn.disabled=false;btn.textContent='Message'}}
- }
+ if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
+ window.open(l.link,'_blank');
+ if(PENDING.some(p=>p.id===id))return;
+ const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:l.link,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
+ PENDING.push({sec:sec,id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
+ if(!CLAIMED.has(id)){CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1}
+ if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:sec,claimedAt:Date.now()},lead));
+ removeCardDOM(id);updateAvailDOM();
+ toast('Lead moved to your history');
+ processQueue();
 }
-function historyHTML(){
- if(CLAIMS_STATE!=='ready'){ensureClaims();return claimsGateHTML('My History')}
- const bySec={};MY_CLAIMS.forEach(c=>{bySec[c.section]=(bySec[c.section]||0)+1});
- let h='<div class="anim-up"><h1 style="font-size:34px">My History</h1><p class="lead" style="margin:0">You have messaged <b>'+MY_CLAIMS.length.toLocaleString()+'</b> lead'+(MY_CLAIMS.length===1?'':'s')+'. These leads are hidden from all other resellers.</p></div>';
- h+='<div class="grid stagger">'+Object.keys(SECTIONS).filter(k=>bySec[k]).map(k=>'<div class="tile"><span class="count">'+bySec[k].toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>Messaged by you</p></div>').join('')+'</div>';
- if(!MY_CLAIMS.length)return h+'<div class="card anim-zoom"><h2 style="margin-top:0">No leads messaged yet</h2><p style="color:var(--mut)">When you message a lead, it will appear here in your history.</p><button class="btn primary" onclick="go(\'#view=leads\')">Open My Leads</button></div>';
- h+='<div style="margin-top:18px" class="stagger">'+MY_CLAIMS.map(c=>'<div class="leadcard">'
+function queueDone(item){PENDING=PENDING.filter(p=>!(p.id===item.id&&p.uid===item.uid));savePending()}
+function scheduleQueue(ms){clearTimeout(QUEUE_TIMER);QUEUE_TIMER=setTimeout(processQueue,ms)}
+async function processQueue(){
+ if(QUEUE_RUNNING||!PENDING.length||!msrDb)return;
+ const s=session();if(!s||s.role!=='user')return;
+ const item=PENDING.find(p=>p.uid===s.uid);if(!item)return;
+ QUEUE_RUNNING=true;
+ try{
+  const u=await waitAuthUser();if(!u||u.uid!==item.uid)throw {code:'login-again'};
+  const claimedRef=msrDb.collection('msr_claimed').doc(item.id);
+  const claimRef=msrDb.collection('msr_claims').doc(item.id);
+  let takenByOther=false;
+  await msrDb.runTransaction(async tx=>{
+   /* Only read msr_claimed (readable by every logged-in reseller).
+      Reading msr_claims here fails: its read rule needs the record to
+      exist and belong to you, so a fresh lead is denied. That was the
+      "Could not save this lead" bug. */
+   const a=await tx.get(claimedRef);
+   if(a.exists){takenByOther=true;return}
+   const now=firebase.firestore.FieldValue.serverTimestamp();
+   tx.set(claimedRef,{section:item.sec,leadId:item.id,claimedAt:now});
+   tx.set(claimRef,Object.assign({leadId:item.id,section:item.sec},item.lead,{claimedAt:now}));
+  });
+  if(takenByOther){
+   // Already saved: mine (retry after a lost reply) or another reseller.
+   let mine=false;
+   try{const d=await claimRef.get();mine=d.exists&&d.data().resellerUid===item.uid}catch(e){mine=false}
+   queueDone(item);
+   if(!mine){MY_CLAIMS=MY_CLAIMS.filter(c=>c.id!==item.id);saveCachedHistory(item.uid);updateAvailDOM();
+    toast('That lead was already taken by another reseller.')}
+  }else queueDone(item);
+ }catch(e){
+  item.tries=(item.tries||0)+1;savePending();
+  if(e&&e.code==='permission-denied'&&item.tries>=2){
+   // Orphan detail record or taken by someone else: check whose it is.
+   let mine=false,exists=false;
+   try{const d=await msrDb.collection('msr_claims').doc(item.id).get();exists=d.exists;mine=exists&&d.data().resellerUid===item.uid}catch(_){}
+   if(exists&&!mine){queueDone(item);MY_CLAIMS=MY_CLAIMS.filter(c=>c.id!==item.id);saveCachedHistory(item.uid);updateAvailDOM();
+    toast('That lead was already taken by another reseller.');QUEUE_RUNNING=false;processQueue();return}
+   if(mine){ // detail saved, only the hide record is missing: add it
+    try{await msrDb.collection('msr_claimed').doc(item.id).set({section:item.sec,leadId:item.id,claimedAt:firebase.firestore.FieldValue.serverTimestamp()});queueDone(item);QUEUE_RUNNING=false;processQueue();return}catch(_){}
+   }
+  }
+  scheduleQueue(Math.min(60000,4000*Math.pow(2,Math.min(item.tries,4))));
+ }
+ QUEUE_RUNNING=false;
+ if(PENDING.some(p=>p.uid===s.uid))scheduleQueue(800);
+}
+window.addEventListener('online',()=>processQueue());
+let HIST_SHOWN=30;
+function historyCardHTML(c){
+ return '<div class="leadcard">'
   +'<span class="badge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
   +'<div class="lname">'+esc(c.name)+'</div>'
   +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'
   +'<div class="src">Messaged on '+esc(fmtDate(c.claimedAt))+'</div>'
   +'<div class="pitch">'+esc(c.pitch)+'</div>'
   +'<div class="actions"><a class="btn wa" href="'+esc(c.link)+'" target="_blank" rel="noopener">Message Again</a>'
-  +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(c.pitch)+'">Copy Message</button></div></div>').join('')+'</div>';
- return h;
+  +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(c.pitch)+'">Copy Message</button></div></div>';
+}
+function paintHistory(){
+ const box=document.getElementById('histCards');if(!box)return;
+ box.innerHTML=MY_CLAIMS.slice(0,HIST_SHOWN).map(historyCardHTML).join('')
+  +(MY_CLAIMS.length>HIST_SHOWN?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="HIST_SHOWN+=30;paintHistory()">Show More ('+(MY_CLAIMS.length-HIST_SHOWN).toLocaleString()+' more)</button>':'');
+ const n=document.getElementById('histTotal');if(n)n.textContent=MY_CLAIMS.length.toLocaleString();
+}
+function historyHTML(){
+ ensureClaims();
+ const bySec={};MY_CLAIMS.forEach(c=>{bySec[c.section]=(bySec[c.section]||0)+1});
+ let h='<div><h1 style="font-size:34px">My History</h1><p class="lead" style="margin:0">You have messaged <b id="histTotal">'+MY_CLAIMS.length.toLocaleString()+'</b> lead'+(MY_CLAIMS.length===1?'':'s')+'. These leads are hidden from all other resellers.</p></div>';
+ h+='<div class="grid">'+Object.keys(SECTIONS).filter(k=>bySec[k]).map(k=>'<div class="tile"><span class="count">'+bySec[k].toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>Messaged by you</p></div>').join('')+'</div>';
+ if(!MY_CLAIMS.length)return h+'<div class="card"><h2 style="margin-top:0">No leads messaged yet</h2><p style="color:var(--mut)">When you message a lead, it will appear here in your history.</p><button class="btn primary" onclick="go(\'#view=leads\')">Open My Leads</button></div>';
+ return h+'<div style="margin-top:18px" id="histCards">'+MY_CLAIMS.slice(0,HIST_SHOWN).map(historyCardHTML).join('')
+  +(MY_CLAIMS.length>HIST_SHOWN?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="HIST_SHOWN+=30;paintHistory()">Show More ('+(MY_CLAIMS.length-HIST_SHOWN).toLocaleString()+' more)</button>':'')+'</div>';
 }
 
 /* ---- Admin claim / history view ---- */
@@ -242,7 +300,7 @@ function loadAllClaims(){
   CLAIMED=new Set(ALL_CLAIMS.map(c=>c.id));CLAIMED_BY_SEC={};
   ALL_CLAIMS.forEach(c=>{CLAIMED_BY_SEC[c.section]=(CLAIMED_BY_SEC[c.section]||0)+1});
   ALL_CLAIMS_STATE='ready';
-  if(params().view==='admin')render(true);
+  clearTimeout(window._acT);window._acT=setTimeout(()=>{if(params().view==='admin')render(true)},250);
  },e=>{ALL_CLAIMS_STATE='error';if(params().view==='admin')render(true)});
 }
 function claimsOf(uid){return ALL_CLAIMS.filter(c=>c.resellerUid===uid)}
@@ -273,7 +331,7 @@ function adminHistoryHTML(uid){
  +'<p class="lead" style="margin:0">This reseller has messaged <b>'+list.length.toLocaleString()+'</b> lead'+(list.length===1?'':'s')+'.</p></div>'
  +'<div class="card anim-up">'
  +(ALL_CLAIMS_STATE!=='ready'?'<p style="color:var(--mut)">Loading history...</p>'
-   :list.length?list.map(c=>claimRowHTML(c,false)).join('')
+   :list.length?list.slice(0,window._histShown||30).map(c=>claimRowHTML(c,false)).join('')+(list.length>(window._histShown||30)?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._histShown=(window._histShown||30)+30;render(true)">Show More ('+(list.length-(window._histShown||30)).toLocaleString()+' more)</button>':'')
    :'<p style="color:var(--mut)">No leads messaged yet.</p>')
  +'</div>';
 }
@@ -347,7 +405,7 @@ function setSession(s){if(s&&s.role==='admin')localStorage.setItem('msr_admin_se
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200)}
 function params(){const p={};location.hash.replace(/^#/,'').split('&').forEach(kv=>{const[a,b]=kv.split('=');if(a)p[a]=decodeURIComponent(b||'')});return p}
 function href(p){return '#'+Object.entries(p).filter(([k,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&')}
-function go(h){const app=document.getElementById('app');app.classList.add('leaving');setTimeout(()=>{app.classList.remove('leaving');if(location.hash===h)render();else location.hash=h},240)}
+function go(h){closeDrawer();if(location.hash===h)render();else location.hash=h}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a){e.preventDefault();closeDrawer();go(a.getAttribute('href'))}});
 const burger=document.getElementById('burger'),drawer=document.getElementById('drawer');
 function closeDrawer(){burger.classList.remove('open');drawer.classList.remove('open')}
@@ -369,11 +427,12 @@ function openLogin(){closeDrawer();openModal(
  +'<label>Username</label><input id="lu" autocomplete="username" placeholder="Your username">'
  +'<label>Password</label><input id="lp" type="password" autocomplete="current-password" placeholder="Your password">'
  +'<div class="err" id="lerr"></div>'
- +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" onclick="doLogin()">Login</button>'
+ +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" id="loginBtn" onclick="doLogin()">Login</button>'
  +'<p style="color:var(--mut);text-align:center">No account? Accounts are created by the Musa Store admin only.</p>')}
 async function doLogin(){
+ const lb=document.getElementById('loginBtn');if(lb){lb.disabled=true;lb.textContent='Logging in...'}
  const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value;
- const e=document.getElementById('lerr');const fail=t=>{e.textContent=t;e.style.display='block'};
+ const e=document.getElementById('lerr');const fail=t=>{e.textContent=t;e.style.display='block';if(lb){lb.disabled=false;lb.textContent='Login'}};
  if(!u||!p)return fail('Enter your username and password.');
  if(!msrAuth)return fail('Database is not connected. Please check your connection and try again.');
  try{
@@ -441,7 +500,7 @@ function adminHTML(){
  +'<p style="color:var(--mut)">Every lead a reseller messages is saved here with the reseller name and time, and is hidden from all other resellers. Release makes a lead available again.</p>'
  +(ALL_CLAIMS_STATE==='error'?'<p style="color:#b91c1c;font-weight:700">Taken leads could not load. The database rules for msr_claims / msr_claimed may not be published yet.</p>'
    :ALL_CLAIMS_STATE!=='ready'?'<p style="color:var(--mut)">Loading taken leads...</p>'
-   :ALL_CLAIMS.length?ALL_CLAIMS.slice(0,100).map(c=>claimRowHTML(c,true)).join('')+(ALL_CLAIMS.length>100?'<p style="color:var(--mut)">Showing latest 100 of '+ALL_CLAIMS.length.toLocaleString()+'. Open a reseller history to see all of theirs.</p>':'')
+   :ALL_CLAIMS.length?ALL_CLAIMS.slice(0,window._takenShown||30).map(c=>claimRowHTML(c,true)).join('')+(ALL_CLAIMS.length>(window._takenShown||30)?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._takenShown=(window._takenShown||30)+30;render(true)">Show More ('+(ALL_CLAIMS.length-(window._takenShown||30)).toLocaleString()+' more)</button>':'')
    :'<p style="color:var(--mut)">No leads taken yet. When a reseller messages a lead, it will appear here.</p>')
  +'</div>';
 }
@@ -491,9 +550,32 @@ function mySections(){
 function group(list,key){const m={};list.forEach(l=>{m[l[key]]=(m[l[key]]||0)+1});
  const ord=['whatsapp','instagram','facebook','threads','youtube','x','olx','linkedin'];
  return Object.entries(m).sort((a,b)=>key==='ch'?(ord.indexOf(a[0])-ord.indexOf(b[0])):(b[1]-a[1]))}
+let CARD_ALL=[],CARD_FILTERED=[],CARD_SHOWN=30,CARD_SEC='',ROW_HTML_ALL=[],ROW_SHOWN=60,SEARCH_TIMER=null;
+function paintCards(){
+ const box=document.getElementById('cards');if(!box)return;
+ const list=CARD_FILTERED.filter(l=>!CLAIMED.has(l.id));
+ box.innerHTML=list.slice(0,CARD_SHOWN).map(l=>leadCard(l,CARD_SEC)).join('')
+  +(list.length>CARD_SHOWN?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="CARD_SHOWN+=30;paintCards()">Show More ('+(list.length-CARD_SHOWN).toLocaleString()+' more leads)</button>':'')
+  +(!list.length?'<div class="card"><p style="color:var(--mut);margin:0">No leads here. They may all be taken already.</p></div>':'');
+}
+function paintRows(){
+ const box=document.getElementById('rows');if(!box)return;
+ box.innerHTML=ROW_HTML_ALL.slice(0,ROW_SHOWN).join('')
+  +(ROW_HTML_ALL.length>ROW_SHOWN?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="ROW_SHOWN+=60;paintRows()">Show More ('+(ROW_HTML_ALL.length-ROW_SHOWN).toLocaleString()+' more)</button>':'');
+}
+function rowsBlock(rows){ROW_HTML_ALL=rows;ROW_SHOWN=60;
+ return '<div id="rows">'+rows.slice(0,60).join('')
+ +(rows.length>60?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="ROW_SHOWN+=60;paintRows()">Show More ('+(rows.length-60).toLocaleString()+' more)</button>':'')+'</div>'}
+let PREFETCHED=false;
+function prefetchSections(){
+ if(PREFETCHED)return;PREFETCHED=true;
+ const secs=mySections().slice().sort((a,b)=>(COUNTS[a]||0)-(COUNTS[b]||0));
+ const next=()=>{const k=secs.shift();if(!k)return;ensureSection(k).then(next).catch(next)};
+ if(window.requestIdleCallback)requestIdleCallback(next,{timeout:3000});else setTimeout(next,600);
+}
 function leadsHTML(p){
  const secs=mySections();
- if(CLAIMS_STATE!=='ready'){ensureClaims();return claimsGateHTML('My Leads')}
+ ensureClaims();prefetchSections();
  if(!p.sec){
   return '<div class="anim-up"><h1 style="font-size:34px">My Leads</h1><p class="lead" style="margin:0">Choose a section to start. Leads already messaged by any reseller are hidden.</p></div>'
   +'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view=leads&sec='+k+'\')"><span class="count">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')
@@ -516,34 +598,27 @@ function leadsHTML(p){
  if(p.ch)list=list.filter(l=>l.ch===p.ch);
  if(p.cat)list=list.filter(l=>l.cat===p.cat);
  if(!p.ch){
-  h+='<h2 class="anim-up">Choose Channel</h2><div class="stagger">'
-   +group(list,'ch').map(([k,n])=>row('<span class="ic">'+icon(chIcon(k))+'</span>'+chLabel(k)+' Leads',n,href({view:'leads',sec:p.sec,ch:k}))).join('')+'</div>';
+  h+='<h2 class="anim-up">Choose Channel</h2>'+rowsBlock(group(list,'ch').map(([k,n])=>row('<span class="ic">'+icon(chIcon(k))+'</span>'+chLabel(k)+' Leads',n,href({view:'leads',sec:p.sec,ch:k}))));
  }else if(hasCat&&!p.cat){
-  h+='<h2 class="anim-up">Choose Category</h2><div class="stagger">'
-   +group(list,'cat').map(([k,n])=>row('<span class="ic">'+icon(catIcon(k))+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:k}))).join('')+'</div>';
+  h+='<h2 class="anim-up">Choose Category</h2>'+rowsBlock(group(list,'cat').map(([k,n])=>row('<span class="ic">'+icon(catIcon(k))+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:k}))));
  }else if(!p.country){
-  h+='<h2 class="anim-up">Choose Country</h2><div class="stagger">'
-   +group(list,'country').map(([k,n])=>row((FLAGS[k]?'<img class="flag" src="https://flagcdn.com/w80/'+FLAGS[k]+'.png" alt="'+esc(k)+' flag" loading="lazy">':'<span class="ic">'+icon('globe')+'</span>')+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:k}))).join('')+'</div>';
+  h+='<h2 class="anim-up">Choose Country</h2>'+rowsBlock(group(list,'country').map(([k,n])=>row((FLAGS[k]?'<img class="flag" src="https://flagcdn.com/w80/'+FLAGS[k]+'.png" alt="'+esc(k)+' flag" loading="lazy">':'<span class="ic">'+icon('globe')+'</span>')+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:k}))));
  }else if(!p.city){
   list=list.filter(l=>l.country===p.country);
-  h+='<h2 class="anim-up">'+(FLAGS[p.country]?'<img class="flag" style="width:42px;height:31px;object-fit:cover;border-radius:6px;vertical-align:-6px;margin-right:8px" src="https://flagcdn.com/w80/'+FLAGS[p.country]+'.png" alt="">':'')+esc(p.country)+' — Choose City</h2><div class="stagger">'
-   +group(list,'city').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:k}))).join('')+'</div>';
+  h+='<h2 class="anim-up">'+(FLAGS[p.country]?'<img class="flag" style="width:42px;height:31px;object-fit:cover;border-radius:6px;vertical-align:-6px;margin-right:8px" src="https://flagcdn.com/w80/'+FLAGS[p.country]+'.png" alt="">':'')+esc(p.country)+' — Choose City</h2>'+rowsBlock(group(list,'city').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:k}))));
  }else if(!p.area){
   list=list.filter(l=>l.country===p.country&&l.city===p.city);
-  h+='<h2 class="anim-up">'+esc(p.city)+' — Choose Area</h2><div class="stagger">'
-   +group(list,'area').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:p.city,area:k}))).join('')+'</div>';
+  h+='<h2 class="anim-up">'+esc(p.city)+' — Choose Area</h2>'+rowsBlock(group(list,'area').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:p.city,area:k}))));
  }else{
   list=list.filter(l=>l.country===p.country&&l.city===p.city&&l.area===p.area);
-  h+='<h2 class="anim-up">'+esc(p.area)+', '+esc(p.city)+' <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'
-   +'<input class="search" id="q" placeholder="Search name or type..." oninput="filterCards()">'
-   +'<div id="cards" class="stagger">'+list.map(l=>leadCard(l,p.sec)).join('')+'</div>';
+  CARD_ALL=list;CARD_FILTERED=list;CARD_SHOWN=30;CARD_SEC=p.sec;h+='<h2 class="anim-up">'+esc(p.area)+', '+esc(p.city)+' <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'+'<input class="search" id="q" placeholder="Search name or type..." oninput="filterCards()">'+'<div id="cards"></div>';
  }
  return h;
 }
 function leadCard(l,sec){
  const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source;
  const btnEn=l.ch==='whatsapp'?'Message on WhatsApp':(l.ch==='instagram'?'Message on Instagram':'Open Profile');
- return '<div class="leadcard" data-text="'+esc((l.name+' '+l.type).toLowerCase())+'">'
+ return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type).toLowerCase())+'">'
  +'<span class="badge">'+esc(l.type)+'</span>'
  +'<div class="lname">'+esc(l.name)+'</div>'
  +'<div class="meta">'+chLabel(l.ch)+' · '+esc(l.country)+' · '+esc(l.city)+' · '+esc(l.area)+(l.phone?' · '+esc(l.phone):'')+'</div>'
@@ -557,14 +632,11 @@ function copyPitch(btn){
  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Message copied'));
  else toast('Copy not supported in this browser');
 }
-function filterCards(){
- const q=document.getElementById('q').value.toLowerCase();
- document.querySelectorAll('#cards .leadcard').forEach(c=>{c.style.display=c.dataset.text.includes(q)?'':'none'});
-}
+function filterCards(){clearTimeout(SEARCH_TIMER);SEARCH_TIMER=setTimeout(()=>{const q=document.getElementById('q').value.toLowerCase().trim();CARD_FILTERED=q?CARD_ALL.filter(l=>(l.name+' '+l.type).toLowerCase().includes(q)):CARD_ALL;CARD_SHOWN=30;paintCards()},90)}
 function render(keep){
  navHTML();
  const p=params(),s=session(),app=document.getElementById('app');
- if(!keep)window.scrollTo({top:0,behavior:'smooth'});
+ if(!keep)window.scrollTo(0,0);
  if(p.view==='admin'){
   if(!s||s.role!=='admin'){app.innerHTML=aboutHTML();openAdminLogin();return}
   loadAllClaims();app.innerHTML=p.hist?adminHistoryHTML(p.hist):adminHTML();
@@ -573,7 +645,7 @@ function render(keep){
  }
  if(p.view==='leads'||p.view==='history'){
   if(!s||s.role!=='user'){app.innerHTML=aboutHTML();openLogin();return}
-  app.innerHTML=p.view==='history'?historyHTML():leadsHTML(p);return;
+  app.innerHTML=p.view==='history'?historyHTML():leadsHTML(p);paintCards();return;
  }
  app.innerHTML=aboutHTML();
 }

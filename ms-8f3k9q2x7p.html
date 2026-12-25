@@ -196,6 +196,50 @@ function ensureClaims(){
   processQueue();
  });
 }
+
+/* Direct chat links: Facebook username/id -> Messenger chat (m.me),
+   Instagram username -> ig.me chat. Post/reel/group links have no chat,
+   so they open as-is with a clear label. Pitch is copied for paste
+   because Messenger/Instagram cannot prefill text. */
+function normUrl(raw){raw=String(raw||'').trim();if(raw&&!/^[a-z][a-z0-9+.-]*:/i.test(raw))raw='https://'+raw.replace(/^\/+/,'');return raw}
+function leadTarget(l){
+ const raw=normUrl(l.link);const ch=String(l.ch||'').toLowerCase();
+ let u;try{u=new URL(raw)}catch(e){return{url:raw||'#',label:'Open Profile',copy:true}}
+ const host=u.hostname.replace(/^www\./,'').toLowerCase();
+ const parts=u.pathname.split('/').filter(Boolean);
+ if(ch==='whatsapp')return{url:raw,label:'Message on WhatsApp',copy:false};
+ if(ch==='facebook'){
+  let user='';
+  if(host==='m.me'||host==='messenger.com')user=parts[0]||'';
+  else if(host.endsWith('facebook.com')){
+   if(parts[0]==='profile.php'||parts[0]==='permalink.php')user=u.searchParams.get('id')||'';
+   else if(parts[0]==='people')user=parts[2]||'';
+   else if(parts.length&&!['groups','reel','watch','videos','video','photo','photos','share','events','marketplace','search','story.php','login','pages','hashtag'].includes(parts[0]))user=parts[0];
+  }
+  if(user&&/^[A-Za-z0-9.]+$/.test(user))return{url:'https://m.me/'+user,label:'Message on Messenger',copy:true};
+  return{url:raw,label:host.endsWith('facebook.com')?'Open Facebook Post':'Open Link',copy:true};
+ }
+ if(ch==='instagram'){
+  if(host==='ig.me')return{url:raw,label:'Message on Instagram',copy:true};
+  if(host.endsWith('instagram.com')&&parts.length&&!['p','reel','reels','stories','explore'].includes(parts[0]))
+   return{url:'https://ig.me/m/'+parts[0],label:'Message on Instagram',copy:true};
+  return{url:raw,label:'Open Instagram Post',copy:true};
+ }
+ if(ch==='threads')return{url:raw,label:host.includes('threads.')?'Open Threads Profile':'Open Link',copy:true};
+ if(ch==='x'||ch==='twitter')return{url:raw,label:(host==='x.com'||host==='twitter.com')?(parts[1]==='status'?'Open X Post':'Open X Profile'):'Open Link',copy:true};
+ if(ch==='youtube')return{url:raw,label:(host.endsWith('youtube.com')||host==='youtu.be')?((parts[0]&&parts[0][0]==='@')||['channel','c','user'].includes(parts[0])?'Open YouTube Channel':'Open YouTube Video'):'Open Link',copy:true};
+ if(ch==='linkedin')return{url:raw,label:parts[0]==='in'?'Open LinkedIn Profile':'Open LinkedIn Post',copy:true};
+ if(ch==='olx')return{url:raw,label:'Open OLX Ad',copy:true};
+ return{url:raw,label:'Open Profile',copy:true};
+}
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t)}catch(e){}return Promise.resolve()}
+function openLeadLink(btn){
+ const t=leadTarget({ch:btn.getAttribute('data-ch'),link:btn.getAttribute('data-link')});
+ if(t.copy)copyText(btn.getAttribute('data-pitch')||'');
+ window.open(t.url,'_blank');
+ if(t.copy)toast('Message copied — paste it in the chat');
+}
+
 /* One click: WhatsApp opens at once, the lead moves to history and hides
    from everyone else. Saving runs in the background with retry + a saved
    queue, so a weak connection never blocks the message. */
@@ -203,14 +247,16 @@ function claimLead(sec,id,btn){
  const s=session();if(!s||s.role!=='user')return;
  const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
  if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
- window.open(l.link,'_blank');
+ const target=leadTarget(l);
+ if(target.copy)copyText(l.pitch);
+ window.open(target.url,'_blank');
  if(PENDING.some(p=>p.id===id))return;
- const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:l.link,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
+ const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:target.url,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
  PENDING.push({sec:sec,id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
  if(!CLAIMED.has(id)){CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1}
  if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:sec,claimedAt:Date.now()},lead));
  removeCardDOM(id);updateAvailDOM();
- toast('Lead moved to your history');
+ toast(target.copy?'Lead in history — message copied, paste it in the chat':'Lead moved to your history');
  processQueue();
 }
 function queueDone(item){PENDING=PENDING.filter(p=>!(p.id===item.id&&p.uid===item.uid));savePending()}
@@ -270,7 +316,7 @@ function historyCardHTML(c){
   +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'
   +'<div class="src">Messaged on '+esc(fmtDate(c.claimedAt))+'</div>'
   +'<div class="pitch">'+esc(c.pitch)+'</div>'
-  +'<div class="actions"><a class="btn wa" href="'+esc(c.link)+'" target="_blank" rel="noopener">Message Again</a>'
+  +'<div class="actions"><button class="btn wa" onclick="openLeadLink(this)" data-ch="'+esc(c.channel)+'" data-link="'+esc(c.link)+'" data-pitch="'+esc(c.pitch)+'">Message Again</button>'
   +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(c.pitch)+'">Copy Message</button></div></div>';
 }
 function paintHistory(){
@@ -309,7 +355,7 @@ function claimRowHTML(c,showReseller){
  +(showReseller?'<br><small style="color:var(--mut)">Taken by <b>'+esc(c.resellerUsername)+'</b></small>':'')
  +'<br><small style="color:var(--mut)">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+(c.phone?' · '+esc(c.phone):'')+'</small>'
  +'<br><small style="color:var(--mut)">Messaged on '+esc(fmtDate(c.claimedAt))+'</small></div>'
- +'<a class="btn wa" href="'+esc(c.link)+'" target="_blank" rel="noopener">Open</a>'
+ +'<button class="btn wa" onclick="openLeadLink(this)" data-ch="'+esc(c.channel)+'" data-link="'+esc(c.link)+'" data-pitch="'+esc(c.pitch)+'">Open</button>'
  +'<button class="btn danger" onclick="releaseLead(\''+esc(c.id)+'\')">Release</button></div>';
 }
 async function releaseLead(id){
@@ -617,12 +663,12 @@ function leadsHTML(p){
 }
 function leadCard(l,sec){
  const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source;
- const btnEn=l.ch==='whatsapp'?'Message on WhatsApp':(l.ch==='instagram'?'Message on Instagram':'Open Profile');
+ const btnEn=leadTarget(l).label;
  return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type).toLowerCase())+'">'
  +'<span class="badge">'+esc(l.type)+'</span>'
  +'<div class="lname">'+esc(l.name)+'</div>'
  +'<div class="meta">'+chLabel(l.ch)+' · '+esc(l.country)+' · '+esc(l.city)+' · '+esc(l.area)+(l.phone?' · '+esc(l.phone):'')+'</div>'
- +'<div class="src">Lead source: '+esc(srcEn)+(l.srclink?' — <a href="'+esc(l.srclink)+'" target="_blank" rel="noopener">view source</a>':'')+'</div>'
+ +'<div class="src">Lead source: '+esc(srcEn)+(l.srclink?' — <a href="'+esc(normUrl(l.srclink))+'" target="_blank" rel="noopener">view source</a>':'')+'</div>'
  +'<div class="pitch">'+esc(l.pitch)+'</div>'
  +'<div class="actions"><button class="btn wa" onclick="claimLead(\''+sec+'\',\''+esc(l.id)+'\',this)">'+btnEn+'</button>'
  +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(l.pitch)+'">Copy Message</button></div></div>';

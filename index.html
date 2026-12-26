@@ -132,7 +132,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
  USERS_LOADED=true;return USERS}
 </script>
 <script>
-const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 304};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 609};const LEADS={};const LEADS_LOADING={};
 function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
  LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
@@ -161,6 +161,13 @@ function saveCachedHistory(uid){try{localStorage.setItem('msr_hist_'+uid,JSON.st
 function loadPending(){try{PENDING=JSON.parse(localStorage.getItem('msr_pending_v1')||'[]');if(!Array.isArray(PENDING))PENDING=[]}catch(e){PENDING=[]}}
 function savePending(){try{localStorage.setItem('msr_pending_v1',JSON.stringify(PENDING))}catch(e){}}
 loadPending();
+/* Refresh bug fix (26 Dec 2026): pending claim (server save baaki, masalan
+   ff rules publish na hon) refresh par wapas dikh jati thi kyunke CLAIMED
+   sirf Firestore snapshot ke baad bharta tha aur snapshot pending card ko
+   remove bhi nahi karta tha. Ab pending lead pehle render se hi hide hai. */
+function seedPending(){const s=session();PENDING.forEach(p=>{if(s&&s.uid&&p.uid!==s.uid)return;
+ if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}})}
+seedPending();
 let PERM_WATCHED=false;
 function watchMyPermissions(){
  if(PERM_WATCHED||!msrDb)return;
@@ -181,7 +188,7 @@ function ensureClaims(){
  watchMyPermissions();
  if(CLAIMS_STATE==='ready'||CLAIMS_STATE==='loading')return;
  const s=session();if(!s||s.role!=='user')return;
- CLAIMS_STATE='loading';loadCachedHistory(s.uid);
+ CLAIMS_STATE='loading';seedPending();loadCachedHistory(s.uid);
  // Pending (not yet saved) claims stay hidden + in history right away.
  PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}
   if(!MY_CLAIMS.some(c=>c.id===p.id))MY_CLAIMS.unshift(Object.assign({id:p.id,section:p.sec,claimedAt:p.at},p.lead))});
@@ -192,9 +199,10 @@ function ensureClaims(){
    if(first){first=false;CLAIMED=new Set();CLAIMED_BY_SEC={};
     snap.forEach(d=>{CLAIMED.add(d.id);const sec=d.data().section;CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1});
     PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}});
-    CLAIMS_STATE='ready';updateAvailDOM();
+    CLAIMS_STATE='ready';seedPending();updateAvailDOM();
+    if(params().view==='leads')render(true);
     // Hide any taken cards already on screen, without rebuilding the page.
-    document.querySelectorAll('[data-leadid]').forEach(el=>{if(CLAIMED.has(el.getAttribute('data-leadid'))&&!PENDING.some(p=>p.id===el.getAttribute('data-leadid')))el.remove()});
+    document.querySelectorAll('[data-leadid]').forEach(el=>{if(CLAIMED.has(el.getAttribute('data-leadid')))el.remove()});
    }else{
     snap.docChanges().forEach(ch=>{const sec=ch.doc.data().section;
      if(ch.type==='added'&&!CLAIMED.has(ch.doc.id)){CLAIMED.add(ch.doc.id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1;removeCardDOM(ch.doc.id)}
@@ -351,15 +359,18 @@ function claimLead(sec,id,btn){
  const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
  if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
  const target=leadTarget(l);
- openTarget(target,l.pitch);
- if(PENDING.some(p=>p.id===id))return;
+ if(PENDING.some(p=>p.id===id)){openTarget(target,l.pitch);return}
  const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:target.url,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
  PENDING.push({sec:sec,id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
  if(!CLAIMED.has(id)){CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1}
  if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:sec,claimedAt:Date.now()},lead));
- removeCardDOM(id);updateAvailDOM();
+ removeCardDOM(id);updateAvailDOM();saveCachedHistory(s.uid);
  toast(target.copy?'Lead in history — message copied, paste it and send':'Lead in history — message ready, just send');
  processQueue();
+ /* WhatsApp/app sab se aakhir mein: pending pehle localStorage mein pakka
+    save ho jata hai, app khulne se page band bhi ho to lead hide/history
+    mein rehti hai aur refresh par queue dobara save try karti hai. */
+ openTarget(target,l.pitch);
 }
 function queueDone(item){PENDING=PENDING.filter(p=>!(p.id===item.id&&p.uid===item.uid));savePending()}
 function scheduleQueue(ms){clearTimeout(QUEUE_TIMER);QUEUE_TIMER=setTimeout(processQueue,ms)}
@@ -404,6 +415,7 @@ async function processQueue(){
     try{await msrDb.collection('msr_claimed').doc(item.id).set({section:item.sec,leadId:item.id,claimedAt:firebase.firestore.FieldValue.serverTimestamp()});queueDone(item);QUEUE_RUNNING=false;processQueue();return}catch(_){}
    }
   }
+  if(e&&e.code==='permission-denied'&&item.tries===2)toast('Lead is saved in your history on this phone. Server save is pending — it will save automatically, do not message this lead again.');
   scheduleQueue(Math.min(60000,4000*Math.pow(2,Math.min(item.tries,4))));
  }
  QUEUE_RUNNING=false;
@@ -412,7 +424,9 @@ async function processQueue(){
 window.addEventListener('online',()=>processQueue());
 let HIST_SHOWN=30;
 function historyCardHTML(c){
+ const saving=PENDING.some(p=>p.id===c.id);
  return '<div class="leadcard">'
+  +(saving?'<span class="badge" style="background:#fee2e2;color:#b91c1c">Saving to server — do not message again, this lead is yours</span>':'')
   +kindBadge(c)+'<span class="badge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
   +'<div class="lname">'+esc(c.name)+'</div>'
   +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'

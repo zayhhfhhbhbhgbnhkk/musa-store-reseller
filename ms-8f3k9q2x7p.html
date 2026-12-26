@@ -37,7 +37,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-
 .burger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
 .burger.open span:nth-child(3){transform:translateY(-7.7px) rotate(-45deg)}
 .drawer{max-height:0;overflow:hidden;transition:max-height .25s ease,opacity .2s;opacity:0;background:#fff;border-bottom:1px solid var(--line)}
-.drawer.open{max-height:420px;opacity:1}
+.drawer.open{max-height:640px;opacity:1}
 .drawer nav{max-width:980px;margin:auto;padding:10px 16px 16px;display:grid;gap:8px}
 .drawer a,.drawer button{padding:14px 16px;border-radius:14px;background:#f4f7ff;font-weight:700;text-align:left;border:0;font-size:15px;transform:translateX(-12px);opacity:0;transition:.2s}
 .drawer.open a,.drawer.open button{transform:none;opacity:1}
@@ -162,8 +162,10 @@ function loadPending(){try{PENDING=JSON.parse(localStorage.getItem('msr_pending_
 function savePending(){try{localStorage.setItem('msr_pending_v1',JSON.stringify(PENDING))}catch(e){}}
 loadPending();
 function ensureClaims(){
+ const s0=session();
+ if(s0&&s0.role==='admin'){loadAllClaims();syncAdminHistory();processQueue();return}
  if(CLAIMS_STATE==='ready'||CLAIMS_STATE==='loading')return;
- const s=session();if(!s||s.role!=='user')return;
+ const s=s0;if(!s||s.role!=='user')return;
  CLAIMS_STATE='loading';loadCachedHistory(s.uid);
  // Pending (not yet saved) claims stay hidden + in history right away.
  PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}
@@ -192,7 +194,7 @@ function ensureClaims(){
    MY_CLAIMS=pend.concat(fromDb)
      .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():(a.claimedAt||0),tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():(b.claimedAt||0);return tb-ta});
    HISTORY_STATE='ready';saveCachedHistory(s.uid);updateAvailDOM();
-   if(params().view==='history')paintHistory();
+   if(params().view==='history'||params().view==='adminhistory')paintHistory();
   },e=>{HISTORY_STATE='error'}));
   processQueue();
  });
@@ -330,7 +332,9 @@ function openLeadLink(btn){
    from everyone else. Saving runs in the background with retry + a saved
    queue, so a weak connection never blocks the message. */
 function claimLead(sec,id,btn){
- const s=session();if(!s||s.role!=='user')return;
+ const s=session();if(!s||(s.role!=='user'&&s.role!=='admin'))return;
+ if(s.role==='admin'){s.uid=ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');s.name='Admin';
+  if(!s.uid){toast('Please wait a second and try again.');return}}
  const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
  if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
  const target=leadTarget(l);
@@ -348,7 +352,8 @@ function queueDone(item){PENDING=PENDING.filter(p=>!(p.id===item.id&&p.uid===ite
 function scheduleQueue(ms){clearTimeout(QUEUE_TIMER);QUEUE_TIMER=setTimeout(processQueue,ms)}
 async function processQueue(){
  if(QUEUE_RUNNING||!PENDING.length||!msrDb)return;
- const s=session();if(!s||s.role!=='user')return;
+ const s=session();if(!s||(s.role!=='user'&&s.role!=='admin'))return;
+ if(s.role==='admin')s.uid=ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');
  const item=PENDING.find(p=>p.uid===s.uid);if(!item)return;
  QUEUE_RUNNING=true;
  try{
@@ -373,7 +378,7 @@ async function processQueue(){
    try{const d=await claimRef.get();mine=d.exists&&d.data().resellerUid===item.uid}catch(e){mine=false}
    queueDone(item);
    if(!mine){MY_CLAIMS=MY_CLAIMS.filter(c=>c.id!==item.id);saveCachedHistory(item.uid);updateAvailDOM();
-    toast('That lead was already taken by another reseller.')}
+    toast('That lead was already taken by another reseller.')}else syncAdminHistory()
   }else queueDone(item);
  }catch(e){
   item.tries=(item.tries||0)+1;savePending();
@@ -412,27 +417,64 @@ function paintHistory(){
 }
 function historyHTML(){
  ensureClaims();
+ const _s=session();const _adm=!!(_s&&_s.role==='admin');
  const bySec={};MY_CLAIMS.forEach(c=>{bySec[c.section]=(bySec[c.section]||0)+1});
- let h='<div><h1 style="font-size:34px">My History</h1><p class="lead" style="margin:0">You have messaged <b id="histTotal">'+MY_CLAIMS.length.toLocaleString()+'</b> lead'+(MY_CLAIMS.length===1?'':'s')+'. These leads are hidden from all other resellers.</p></div>';
+ let h='<div><h1 style="font-size:34px">My History</h1><p class="lead" style="margin:0">You have messaged <b id="histTotal">'+MY_CLAIMS.length.toLocaleString()+'</b> lead'+(MY_CLAIMS.length===1?'':'s')+'. These leads are hidden from all resellers.</p></div>';
  h+='<div class="grid">'+Object.keys(SECTIONS).filter(k=>bySec[k]).map(k=>'<div class="tile"><span class="count">'+bySec[k].toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>Messaged by you</p></div>').join('')+'</div>';
- if(!MY_CLAIMS.length)return h+'<div class="card"><h2 style="margin-top:0">No leads messaged yet</h2><p style="color:var(--mut)">When you message a lead, it will appear here in your history.</p><button class="btn primary" onclick="go(\'#view=leads\')">Open My Leads</button></div>';
+ if(!MY_CLAIMS.length)return h+'<div class="card"><h2 style="margin-top:0">No leads messaged yet</h2><p style="color:var(--mut)">When you message a lead, it will appear here in your history.</p><button class="btn primary" onclick="go(\'#view='+(_adm?'adminleads':'leads')+'\')">Open Leads</button></div>';
  return h+'<div style="margin-top:18px" id="histCards">'+MY_CLAIMS.slice(0,HIST_SHOWN).map(historyCardHTML).join('')
   +(MY_CLAIMS.length>HIST_SHOWN?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="HIST_SHOWN+=30;paintHistory()">Show More ('+(MY_CLAIMS.length-HIST_SHOWN).toLocaleString()+' more)</button>':'')+'</div>';
 }
 
 /* ---- Admin claim / history view ---- */
-let ALL_CLAIMS=[],ALL_CLAIMS_STATE='idle',ALL_CLAIMS_UNSUB=null;
+let ALL_CLAIMS=[],ALL_CLAIMS_STATE='idle',ALL_CLAIMS_UNSUB=null,ALL_CLAIMS_SIG='',ADMIN_UID='';
+/* Blink fix: pehle har Firestore snapshot par poora page render(true) hota tha,
+   jis se animations dobara chalti theen aur panel bar bar blink karta tha.
+   Ab sirf badle hue hisse (counts / users list / taken list) update hote hain,
+   form aur scroll ko haath nahi lagta, aur same data par kuch nahi hota. */
 function loadAllClaims(){
  if(ALL_CLAIMS_STATE==='ready'||ALL_CLAIMS_STATE==='loading')return;
  ALL_CLAIMS_STATE='loading';
  ALL_CLAIMS_UNSUB=msrDb.collection('msr_claims').onSnapshot(snap=>{
-  ALL_CLAIMS=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
+  const list=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
     .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():0,tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():0;return tb-ta});
+  const sig=list.map(c=>c.id+'|'+(c.claimedAt&&c.claimedAt.toMillis?c.claimedAt.toMillis():'')).join(',');
+  const first=ALL_CLAIMS_STATE!=='ready';
+  ALL_CLAIMS=list;ALL_CLAIMS_STATE='ready';
   CLAIMED=new Set(ALL_CLAIMS.map(c=>c.id));CLAIMED_BY_SEC={};
   ALL_CLAIMS.forEach(c=>{CLAIMED_BY_SEC[c.section]=(CLAIMED_BY_SEC[c.section]||0)+1});
-  ALL_CLAIMS_STATE='ready';
-  clearTimeout(window._acT);window._acT=setTimeout(()=>{if(params().view==='admin')render(true)},250);
- },e=>{ALL_CLAIMS_STATE='error';if(params().view==='admin')render(true)});
+  PENDING.forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}});
+  syncAdminHistory();
+  if(!first&&sig===ALL_CLAIMS_SIG)return;
+  ALL_CLAIMS_SIG=sig;
+  paintAdminDynamic();updateAvailDOM();
+  const v=params().view;
+  if(v==='adminleads')document.querySelectorAll('[data-leadid]').forEach(el=>{if(CLAIMED.has(el.getAttribute('data-leadid'))&&!PENDING.some(p=>p.id===el.getAttribute('data-leadid')))el.remove()});
+  if(v==='adminhistory')paintHistory();
+ },e=>{if(ALL_CLAIMS_STATE!=='error'){ALL_CLAIMS_STATE='error';paintAdminDynamic()}});
+}
+function syncAdminHistory(){
+ const uid=ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');
+ if(!uid)return;ADMIN_UID=uid;
+ const fromDb=ALL_CLAIMS.filter(c=>c.resellerUid===uid);
+ const pend=PENDING.filter(p=>p.uid===uid&&!fromDb.some(c=>c.id===p.id))
+   .map(p=>Object.assign({id:p.id,section:p.sec,claimedAt:p.at},p.lead));
+ MY_CLAIMS=pend.concat(fromDb);
+ HISTORY_STATE='ready';
+}
+function paintAdminDynamic(){
+ const total=Object.values(COUNTS).reduce((a,v)=>a+v,0);
+ const set=(id,html)=>{const el=document.getElementById(id);if(el&&el.innerHTML!==html)el.innerHTML=html};
+ set('admTaken',ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...');
+ set('admAvail',ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...');
+ set('admUsersCount',USERS_LOADED?String(users().length):'...');
+ set('admUsers',usersListHTML());
+ set('admTakenCount',ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...');
+ set('admTakenList',takenListHTML());
+ const hist=document.getElementById('admHistList');
+ if(hist&&params().hist)hist.innerHTML=adminHistListHTML(params().hist);
+ const hn=document.getElementById('admHistCount');
+ if(hn&&params().hist)hn.textContent=claimsOf(params().hist).length.toLocaleString();
 }
 function claimsOf(uid){return ALL_CLAIMS.filter(c=>c.resellerUid===uid)}
 function claimRowHTML(c,showReseller){
@@ -459,12 +501,16 @@ function adminHistoryHTML(uid){
  const list=claimsOf(uid);
  return '<button class="btn ghost back" onclick="go(\'#view=admin\')">← Back to Admin Panel</button>'
  +'<div class="anim-up"><h1 style="font-size:32px">'+esc(u?u.username:'Reseller')+' — History</h1>'
- +'<p class="lead" style="margin:0">This reseller has messaged <b>'+list.length.toLocaleString()+'</b> lead'+(list.length===1?'':'s')+'.</p></div>'
- +'<div class="card anim-up">'
- +(ALL_CLAIMS_STATE!=='ready'?'<p style="color:var(--mut)">Loading history...</p>'
-   :list.length?list.slice(0,window._histShown||30).map(c=>claimRowHTML(c,false)).join('')+(list.length>(window._histShown||30)?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._histShown=(window._histShown||30)+30;render(true)">Show More ('+(list.length-(window._histShown||30)).toLocaleString()+' more)</button>':'')
-   :'<p style="color:var(--mut)">No leads messaged yet.</p>')
- +'</div>';
+ +'<p class="lead" style="margin:0">This reseller has messaged <b id="admHistCount">'+list.length.toLocaleString()+'</b> leads.</p></div>'
+ +'<div class="card"><div id="admHistList">'+adminHistListHTML(uid)+'</div></div>';
+}
+function adminHistListHTML(uid){
+ const list=claimsOf(uid);
+ if(ALL_CLAIMS_STATE!=='ready')return '<p style="color:var(--mut)">Loading history...</p>';
+ if(!list.length)return '<p style="color:var(--mut)">No leads messaged yet.</p>';
+ const shown=window._histShown||30;
+ return list.slice(0,shown).map(c=>claimRowHTML(c,false)).join('')
+  +(list.length>shown?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._histShown=(window._histShown||30)+30;paintAdminDynamic()">Show More ('+(list.length-shown).toLocaleString()+' more)</button>':'');
 }
 const ADMIN_PIN='331099sg';
 const SECTIONS={
@@ -546,12 +592,16 @@ burger.onclick=()=>{burger.classList.toggle('open');drawer.classList.toggle('ope
 function navHTML(){
  const s=session();let h='<a href="./">User Panel</a><a href="#" data-go>About</a>';
  if(s&&s.role==='user')h+='<a href="#view=leads" data-go>My Leads</a><a href="#view=history" data-go>My History</a>';
+ if(s&&s.role==='admin')h+='<div style="font-size:12px;font-weight:900;letter-spacing:.12em;color:var(--mut);padding:10px 16px 2px">ADMIN LEADS — ALL SECTIONS</div>'
+  +'<a href="#view=admin" data-go>Admin Panel</a>'
+  +'<a href="#view=adminleads" data-go>All Leads</a>'
+  +'<a href="#view=adminhistory" data-go>My History</a>';
  if(s)h+='<button onclick="logout()">Logout ('+esc(s.name)+')</button>';
  else h+='<button onclick="openLogin()">Reseller Login</button><button onclick="openAdminLogin()">Admin Login</button>';
  document.getElementById('nav').innerHTML=h;
  document.getElementById('who').textContent=s?s.name:'';
 }
-async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
+async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';ALL_CLAIMS_SIG='';ADMIN_UID='';if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
 function openModal(html){document.getElementById('sheet').innerHTML=html;document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -588,9 +638,9 @@ async function doAdminLogin(){
  if(pin!==ADMIN_PIN)return fail('Wrong PIN.');
  if(!msrAuth)return fail('Database is not connected. Please check your connection and try again.');
  try{
-  await msrAuth.signInWithEmailAndPassword('admin@musastorereseller.local','MSR-Admin-'+pin+'-ZaibReseller2026!');
+  const cred=await msrAuth.signInWithEmailAndPassword('admin@musastorereseller.local','MSR-Admin-'+pin+'-ZaibReseller2026!');ADMIN_UID=cred.user.uid;
   await msrLoadUsers();
-  setSession({role:'admin',name:'Admin'});loadAllClaims();closeModal();toast('Welcome, Admin');go('#view=admin');
+  setSession({role:'admin',name:'Admin',uid:ADMIN_UID});loadAllClaims();closeModal();toast('Welcome, Admin');go('#view=admin');
  }catch(err){fail(msrErr(err))}
 }
 function aboutHTML(){
@@ -608,34 +658,74 @@ function aboutHTML(){
  +'<div class="card anim-up"><h2 style="margin-top:0">How it works</h2>'
  +'<p style="color:var(--mut);line-height:1.7">1. The Musa Store admin creates your reseller account.<br>2. You receive your username, password and login link on WhatsApp.<br>3. Login and open only the lead sections given to you.<br>4. Pick a lead and tap the message button. That lead moves to your history and is hidden from every other reseller, so nobody else messages your customer.</p></div>';
 }
-function adminHTML(){
+function sectionChecksHTML(prefix,selected){
+ return Object.entries(SECTIONS).map(([k,v])=>'<label class="check'+(selected.includes(k)?' on':'')+'"><input type="checkbox" value="'+k+'" '+(selected.includes(k)?'checked ':'')+'onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:#e8efff;display:grid;place-items:center"><span style="width:24px;height:24px;display:block;color:var(--blue)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">'+ICONS[v.icon]+'</svg></span></span><span><b>'+v.name+'</b><br><small style="color:var(--mut)">'+availCount(k).toLocaleString()+' available of '+(COUNTS[k]||0).toLocaleString()+' leads</small></span></label>').join('');
+}
+function usersListHTML(){
  const us=users();
- const total=Object.values(COUNTS).reduce((a,v)=>a+v,0);
- return '<div class="anim-up"><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts and choose exactly which lead sections each reseller can see. Total real leads: <b>'+total.toLocaleString()+'</b> · Taken by resellers: <b>'+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+'</b> · Still available: <b>'+(ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...')+'</b></p><p style="margin:16px 0 0"><a class="btn primary" href="./">Open User Panel</a></p></div>'
- +'<div class="card anim-zoom"><h2 style="margin-top:0">Add New Reseller</h2>'
- +'<label>Username</label><input id="nu" placeholder="Enter username">'
- +'<label>Password</label><input id="np" placeholder="Set a password">'
- +'<label>Reseller WhatsApp Number</label><input id="nw" inputmode="tel" placeholder="Country code + number">'
- +'<label>Lead sections this reseller can see</label><div class="checks" id="nsecs">'
- +Object.entries(SECTIONS).map(([k,v])=>'<label class="check"><input type="checkbox" value="'+k+'" onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:#e8efff;display:grid;place-items:center"><span style="width:24px;height:24px;display:block;color:var(--blue)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">'+ICONS[v.icon]+'</svg></span></span><span><b>'+v.name+'</b><br><small style="color:var(--mut)">'+(COUNTS[k]||0).toLocaleString()+' leads</small></span></label>').join('')
- +'</div><div class="err" id="nerr"></div>'
- +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" onclick="addUser()">Add User</button></div>'
- +'<div class="card anim-up"><h2 style="margin-top:0">Resellers ('+(USERS_LOADED?us.length:'...')+')</h2>'
- +(us.length?us.map((u,i)=>'<div class="userrow anim-r"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b><br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small><br>'
-   +u.sections.map(k=>'<span class="tag">'+SECTIONS[k].name+'</span>').join(' ')+'</div>'
+ if(!USERS_LOADED)return '<p style="color:var(--mut)">Loading resellers...</p>';
+ if(!us.length)return '<p style="color:var(--mut)">No resellers yet. Add the first reseller above.</p>';
+ return us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')+'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small><br>'
+   +((u.sections&&u.sections.length)?u.sections.map(k=>SECTIONS[k]?'<span class="tag">'+SECTIONS[k].name+'</span>':'').join(' '):'<span class="tag" style="background:#fff4d6;color:#92600a">No lead sections</span>')+'</div>'
+   +'<button class="btn primary" onclick="openEditUser('+i+')">Edit</button>'
    +'<button class="btn wa" onclick="sendDetails('+i+')">'+icon('send').replace('<svg','<svg width="18" height="18" style="stroke:#fff;fill:none;stroke-width:2"')+' Send on WhatsApp</button>'
    +'<span class="tag">'+(ALL_CLAIMS_STATE==='ready'?claimsOf(u.uid).length.toLocaleString():'...')+' messaged</span>'
    +'<button class="btn" onclick="go(\'#view=admin&hist='+u.uid+'\')">View History</button>'
-   +'<button class="btn danger" onclick="delUser('+i+')">Delete</button></div>').join('')
-  :USERS_LOADED?'<p style="color:var(--mut)">No resellers yet. Add the first reseller above.</p>':'<p style="color:var(--mut)">Loading resellers...</p>')
- +'</div>'
- +'<div class="card anim-up"><h2 style="margin-top:0">Taken Leads — Who Messaged What ('+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+')</h2>'
- +'<p style="color:var(--mut)">Every lead a reseller messages is saved here with the reseller name and time, and is hidden from all other resellers. Release makes a lead available again.</p>'
- +(ALL_CLAIMS_STATE==='error'?'<p style="color:#b91c1c;font-weight:700">Taken leads could not load. The database rules for msr_claims / msr_claimed may not be published yet.</p>'
-   :ALL_CLAIMS_STATE!=='ready'?'<p style="color:var(--mut)">Loading taken leads...</p>'
-   :ALL_CLAIMS.length?ALL_CLAIMS.slice(0,window._takenShown||30).map(c=>claimRowHTML(c,true)).join('')+(ALL_CLAIMS.length>(window._takenShown||30)?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._takenShown=(window._takenShown||30)+30;render(true)">Show More ('+(ALL_CLAIMS.length-(window._takenShown||30)).toLocaleString()+' more)</button>':'')
-   :'<p style="color:var(--mut)">No leads taken yet. When a reseller messages a lead, it will appear here.</p>')
- +'</div>';
+   +'<button class="btn danger" onclick="delUser('+i+')">Delete</button></div>').join('');
+}
+function takenListHTML(){
+ if(ALL_CLAIMS_STATE==='error')return '<p style="color:#b91c1c;font-weight:700">Taken leads could not load. The database rules for msr_claims / msr_claimed may not be published yet.</p>';
+ if(ALL_CLAIMS_STATE!=='ready')return '<p style="color:var(--mut)">Loading taken leads...</p>';
+ if(!ALL_CLAIMS.length)return '<p style="color:var(--mut)">No leads taken yet. When a reseller messages a lead, it will appear here.</p>';
+ const shown=window._takenShown||30;
+ return ALL_CLAIMS.slice(0,shown).map(c=>claimRowHTML(c,true)).join('')
+  +(ALL_CLAIMS.length>shown?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._takenShown=(window._takenShown||30)+30;paintAdminDynamic()">Show More ('+(ALL_CLAIMS.length-shown).toLocaleString()+' more)</button>':'');
+}
+function adminHTML(){
+ const total=Object.values(COUNTS).reduce((a,v)=>a+v,0);
+ return '<div><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts, edit their lead permissions, and take leads yourself from every section. Total real leads: <b>'+total.toLocaleString()+'</b> · Taken: <b id="admTaken">'+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+'</b> · Still available: <b id="admAvail">'+(ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...')+'</b></p>'
+ +'<p style="margin:16px 0 0;display:flex;gap:9px;flex-wrap:wrap"><button class="btn primary" onclick="go(\'#view=adminleads\')">All Leads — Take Leads Yourself</button><button class="btn" onclick="go(\'#view=adminhistory\')">My History</button><a class="btn ghost" href="./">Open User Panel</a></p></div>'
+ +'<div class="grid">'+Object.keys(SECTIONS).map(k=>'<button class="tile" onclick="go(\'#view=adminleads&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')+'</div>'
+ +'<div class="card"><h2 style="margin-top:0">Add New Reseller</h2>'
+ +'<label>Username</label><input id="nu" placeholder="Enter username">'
+ +'<label>Password</label><input id="np" placeholder="Set a password">'
+ +'<label>Reseller WhatsApp Number</label><input id="nw" inputmode="tel" placeholder="Country code + number">'
+ +'<label>Lead sections this reseller can see</label><div class="checks" id="nsecs">'+sectionChecksHTML('n',[])+'</div><div class="err" id="nerr"></div>'
+ +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" onclick="addUser()">Add User</button></div>'
+ +'<div class="card"><h2 style="margin-top:0">Resellers (<span id="admUsersCount">'+(USERS_LOADED?users().length:'...')+'</span>)</h2>'
+ +'<p style="color:var(--mut);margin-top:0">Tap <b>Edit</b> on any reseller to give more lead sections, remove sections, change the WhatsApp number, or switch the account on/off. Changes apply on the reseller panel right away.</p>'
+ +'<div id="admUsers">'+usersListHTML()+'</div></div>'
+ +'<div class="card"><h2 style="margin-top:0">Taken Leads — Who Messaged What (<span id="admTakenCount">'+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+'</span>)</h2>'
+ +'<p style="color:var(--mut)">Every lead messaged by a reseller or by you is saved here with the name and time, and is hidden from all resellers. Release makes a lead available again.</p>'
+ +'<div id="admTakenList">'+takenListHTML()+'</div></div>';
+}
+function openEditUser(i){
+ const u=users()[i];if(!u)return;
+ window._editUid=u.uid;
+ openModal('<button class="x" onclick="closeModal()">×</button><h2>Edit Reseller</h2><div class="sub">Give more lead sections, remove sections, or change details. The reseller sees the change right away — no need to login again.</div>'
+ +'<label>Username (login name — cannot change)</label><input value="'+esc(u.username)+'" disabled>'
+ +'<label>Reseller WhatsApp Number</label><input id="ew" inputmode="tel" value="'+esc(u.whatsapp||'')+'">'
+ +'<label>Lead sections this reseller can see</label><div class="checks" id="esecs">'+sectionChecksHTML('e',u.sections||[])+'</div>'
+ +'<label class="check'+(u.active===false?'':' on')+'" style="margin-top:14px"><input type="checkbox" id="eactive" '+(u.active===false?'':'checked ')+'onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span><b>Account On</b><br><small style="color:var(--mut)">Off karne se reseller login nahi kar sakega.</small></span></label>'
+ +'<div class="err" id="eerr"></div>'
+ +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" id="editSaveBtn" onclick="saveEditUser(false)">Save Changes</button>'
+ +'<button class="btn wa" style="width:100%;justify-content:center;margin-top:10px;padding:15px" onclick="saveEditUser(true)">Save &amp; Send Updated Details on WhatsApp</button>');
+}
+async function saveEditUser(send){
+ const uid=window._editUid;const u=users().find(x=>x.uid===uid);if(!u)return;
+ const w=document.getElementById('ew').value.replace(/[^0-9]/g,'');
+ const secs=[...document.querySelectorAll('#esecs input:checked')].map(x=>x.value);
+ const active=document.getElementById('eactive').checked;
+ const err=document.getElementById('eerr');const fail=t=>{err.textContent=t;err.style.display='block'};
+ if(w.length<10)return fail('Enter the reseller WhatsApp number with country code, e.g. 923001234567.');
+ if(!secs.length&&!confirm(u.username+' ko koi lead section nahi milega. Phir bhi save karun?'))return;
+ const btn=document.getElementById('editSaveBtn');if(btn){btn.disabled=true;btn.textContent='Saving...'}
+ try{
+  await msrDb.collection('msr_users').doc(uid).update({whatsapp:w,sections:secs,active:active,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await msrLoadUsers();closeModal();paintAdminDynamic();
+  toast('Saved: '+u.username+' — '+(secs.length?secs.map(k=>SECTIONS[k].name).join(', '):'no lead sections'));
+  if(send){const idx=users().findIndex(x=>x.uid===uid);setTimeout(()=>sendDetails(idx),350)}
+ }catch(e){if(btn){btn.disabled=false;btn.textContent='Save Changes'}fail(msrErr(e))}
 }
 async function addUser(){
  const u=document.getElementById('nu').value.trim(),p=document.getElementById('np').value,w=document.getElementById('nw').value.replace(/[^0-9]/g,'');
@@ -657,7 +747,7 @@ async function addUser(){
   CREATED_PW[uid]=p;
   await secApp.auth().signOut();
   await msrLoadUsers();
-  toast('Reseller added: '+u);render();
+  toast('Reseller added: '+u);paintAdminDynamic();
   const idx=users().findIndex(x=>x.uid===uid);
   setTimeout(()=>sendDetails(idx),450);
  }catch(e){
@@ -667,7 +757,8 @@ async function addUser(){
  }finally{try{if(secApp)await secApp.delete()}catch(_){}}
 }
 async function delUser(i){const u=users()[i];if(!u)return;
- try{await msrDb.collection('msr_users').doc(u.uid).delete();delete CREATED_PW[u.uid];await msrLoadUsers();toast('Deleted '+u.username);render()}
+ if(!confirm('Delete reseller '+u.username+'?\n\nUn ka account band ho jayega. Un ki messaged leads history mein rahengi.'))return;
+ try{await msrDb.collection('msr_users').doc(u.uid).delete();delete CREATED_PW[u.uid];await msrLoadUsers();toast('Deleted '+u.username);paintAdminDynamic()}
  catch(e){toast(msrErr(e))}}
 function sendDetails(i){
  const u=users()[i];if(!u)return;
@@ -677,7 +768,9 @@ function sendDetails(i){
  window.open('https://wa.me/'+u.whatsapp+'?text='+encodeURIComponent(msg),'_blank');
 }
 function mySections(){
- const s=session();if(!s||s.role!=='user')return[];
+ const s=session();if(!s)return[];
+ if(s.role==='admin')return Object.keys(SECTIONS);
+ if(s.role!=='user')return[];
  return Array.isArray(s.sections)?s.sections:[];
 }
 function group(list,key){const m={};list.forEach(l=>{m[l[key]]=(m[l[key]]||0)+1});
@@ -707,41 +800,43 @@ function prefetchSections(){
  if(window.requestIdleCallback)requestIdleCallback(next,{timeout:3000});else setTimeout(next,600);
 }
 function leadsHTML(p){
+ const s=session();const isAdm=!!(s&&s.role==='admin');
+ const V=isAdm?'adminleads':'leads',HV=isAdm?'adminhistory':'history';
  const secs=mySections();
  ensureClaims();prefetchSections();
  if(!p.sec){
-  return '<div class="anim-up"><h1 style="font-size:34px">My Leads</h1><p class="lead" style="margin:0">Choose a section to start. Leads already messaged by any reseller are hidden.</p></div>'
-  +'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view=leads&sec='+k+'\')"><span class="count">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')
-  +'<button class="tile" onclick="go(\'#view=history\')"><span class="count">'+MY_CLAIMS.length.toLocaleString()+'</span><div class="ic">'+icon('msg')+'</div><b>My History</b><p>Leads you have messaged. Hidden from all other resellers.</p></button></div>';
+  return '<div class="anim-up"><h1 style="font-size:34px">'+(isAdm?'All Leads':'My Leads')+'</h1><p class="lead" style="margin:0">'+(isAdm?'Every section is open for you — no permission needed. Message a lead and it moves to your history and hides from all resellers.':'Choose a section to start. Leads already messaged by any reseller are hidden.')+'</p></div>'
+  +'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view='+V+'&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')
+  +'<button class="tile" onclick="go(\'#view='+HV+'\')"><span class="count" data-histcount>'+MY_CLAIMS.length.toLocaleString()+'</span><div class="ic">'+icon('msg')+'</div><b>My History</b><p>Leads you have messaged. Hidden from all resellers.</p></button></div>';
  }
- if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view=leads\')">Back to My Leads</button></div>';
- if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view==='leads'&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
+ if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view='+V+'\')">Back to Leads</button></div>';
+ if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view===V&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
  const hasCat=['web','need','meta','ff'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
  if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city); if(p.area)crumb+=' › '+esc(p.area);
- let back='#view=leads';
- if(p.area)back=href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:p.city});
- else if(p.city)back=href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country});
- else if(p.country)back=href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat});
- else if(p.cat)back=href({view:'leads',sec:p.sec,ch:p.ch});
- else if(p.ch)back=href({view:'leads',sec:p.sec});
+ let back='#view='+V;
+ if(p.area)back=href({view:V,sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:p.city});
+ else if(p.city)back=href({view:V,sec:p.sec,ch:p.ch,cat:p.cat,country:p.country});
+ else if(p.country)back=href({view:V,sec:p.sec,ch:p.ch,cat:p.cat});
+ else if(p.cat)back=href({view:V,sec:p.sec,ch:p.ch});
+ else if(p.ch)back=href({view:V,sec:p.sec});
  let h='<button class="btn ghost back" onclick="go(\''+back+'\')">← Back</button><div class="crumb">'+crumb+'</div>';
  const row=(inner,n,link)=>'<button class="rowbtn" onclick="go(\''+link+'\')">'+inner+'<span class="n">'+n.toLocaleString()+'</span></button>';
  if(p.ch)list=list.filter(l=>l.ch===p.ch);
  if(p.cat)list=list.filter(l=>l.cat===p.cat);
  if(!p.ch){
-  h+='<h2 class="anim-up">Choose Channel</h2>'+rowsBlock(group(list,'ch').map(([k,n])=>row('<span class="ic">'+icon(chIcon(k))+'</span>'+chLabel(k)+' Leads',n,href({view:'leads',sec:p.sec,ch:k}))));
+  h+='<h2 class="anim-up">Choose Channel</h2>'+rowsBlock(group(list,'ch').map(([k,n])=>row('<span class="ic">'+icon(chIcon(k))+'</span>'+chLabel(k)+' Leads',n,href({view:V,sec:p.sec,ch:k}))));
  }else if(hasCat&&!p.cat){
-  h+='<h2 class="anim-up">Choose Category</h2>'+rowsBlock(group(list,'cat').map(([k,n])=>row('<span class="ic">'+icon(catIcon(k))+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:k}))));
+  h+='<h2 class="anim-up">Choose Category</h2>'+rowsBlock(group(list,'cat').map(([k,n])=>row('<span class="ic">'+icon(catIcon(k))+'</span>'+esc(k),n,href({view:V,sec:p.sec,ch:p.ch,cat:k}))));
  }else if(!p.country){
-  h+='<h2 class="anim-up">Choose Country</h2>'+rowsBlock(group(list,'country').map(([k,n])=>row((FLAGS[k]?'<img class="flag" src="https://flagcdn.com/w80/'+FLAGS[k]+'.png" alt="'+esc(k)+' flag" loading="lazy">':'<span class="ic">'+icon('globe')+'</span>')+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:k}))));
+  h+='<h2 class="anim-up">Choose Country</h2>'+rowsBlock(group(list,'country').map(([k,n])=>row((FLAGS[k]?'<img class="flag" src="https://flagcdn.com/w80/'+FLAGS[k]+'.png" alt="'+esc(k)+' flag" loading="lazy">':'<span class="ic">'+icon('globe')+'</span>')+esc(k),n,href({view:V,sec:p.sec,ch:p.ch,cat:p.cat,country:k}))));
  }else if(!p.city){
   list=list.filter(l=>l.country===p.country);
-  h+='<h2 class="anim-up">'+(FLAGS[p.country]?'<img class="flag" style="width:42px;height:31px;object-fit:cover;border-radius:6px;vertical-align:-6px;margin-right:8px" src="https://flagcdn.com/w80/'+FLAGS[p.country]+'.png" alt="">':'')+esc(p.country)+' — Choose City</h2>'+rowsBlock(group(list,'city').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:k}))));
+  h+='<h2 class="anim-up">'+(FLAGS[p.country]?'<img class="flag" style="width:42px;height:31px;object-fit:cover;border-radius:6px;vertical-align:-6px;margin-right:8px" src="https://flagcdn.com/w80/'+FLAGS[p.country]+'.png" alt="">':'')+esc(p.country)+' — Choose City</h2>'+rowsBlock(group(list,'city').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:V,sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:k}))));
  }else if(!p.area){
   list=list.filter(l=>l.country===p.country&&l.city===p.city);
-  h+='<h2 class="anim-up">'+esc(p.city)+' — Choose Area</h2>'+rowsBlock(group(list,'area').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:p.city,area:k}))));
+  h+='<h2 class="anim-up">'+esc(p.city)+' — Choose Area</h2>'+rowsBlock(group(list,'area').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k),n,href({view:V,sec:p.sec,ch:p.ch,cat:p.cat,country:p.country,city:p.city,area:k}))));
  }else{
   list=list.filter(l=>l.country===p.country&&l.city===p.city&&l.area===p.area);
   CARD_ALL=list;CARD_FILTERED=list;CARD_SHOWN=30;CARD_SEC=p.sec;h+='<h2 class="anim-up">'+esc(p.area)+', '+esc(p.city)+' <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'+'<input class="search" id="q" placeholder="Search name or type..." oninput="filterCards()">'+'<div id="cards"></div>';
@@ -771,10 +866,14 @@ function render(keep){
  navHTML();
  const p=params(),s=session(),app=document.getElementById('app');
  if(!keep)window.scrollTo(0,0);
- if(p.view==='admin'){
+ if(p.view==='admin'||p.view==='adminleads'||p.view==='adminhistory'){
   if(!s||s.role!=='admin'){app.innerHTML=aboutHTML();openAdminLogin();return}
-  loadAllClaims();app.innerHTML=p.hist?adminHistoryHTML(p.hist):adminHTML();
-  if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser){msrLoadUsers().then(()=>{if(params().view==='admin')render()}).catch(()=>{})}
+  if(s.uid)ADMIN_UID=s.uid;
+  loadAllClaims();syncAdminHistory();
+  if(p.view==='adminleads'){app.innerHTML=leadsHTML(p);paintCards();return}
+  if(p.view==='adminhistory'){app.innerHTML=historyHTML();return}
+  app.innerHTML=p.hist?adminHistoryHTML(p.hist):adminHTML();
+  if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser){msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{})}
   return;
  }
  if(p.view==='leads'||p.view==='history'){
@@ -785,6 +884,6 @@ function render(keep){
 }
 window.addEventListener('hashchange',()=>render());
 if(location.pathname.endsWith('ms-8f3k9q2x7p.html')&&!location.hash)location.hash='view=admin';
-if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'&&!USERS_LOADED)msrLoadUsers().then(()=>{if(params().view==='admin')render()}).catch(()=>{})});
+if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'){ADMIN_UID=u.uid;syncAdminHistory();if(!USERS_LOADED)msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{})}});
 render();
 </script></body></html>

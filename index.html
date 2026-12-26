@@ -161,7 +161,24 @@ function saveCachedHistory(uid){try{localStorage.setItem('msr_hist_'+uid,JSON.st
 function loadPending(){try{PENDING=JSON.parse(localStorage.getItem('msr_pending_v1')||'[]');if(!Array.isArray(PENDING))PENDING=[]}catch(e){PENDING=[]}}
 function savePending(){try{localStorage.setItem('msr_pending_v1',JSON.stringify(PENDING))}catch(e){}}
 loadPending();
+let PERM_WATCHED=false;
+function watchMyPermissions(){
+ if(PERM_WATCHED||!msrDb)return;
+ const s=session();if(!s||s.role!=='user'||!s.uid)return;
+ PERM_WATCHED=true;
+ msrDb.collection('msr_users').doc(s.uid).onSnapshot(doc=>{
+  const cur=session();if(!cur||cur.role!=='user'||cur.uid!==s.uid)return;
+  if(!doc.exists||doc.data().active===false){toast('This account is not active. Please contact Musa Store.');logout();return}
+  const secs=doc.data().sections||[];
+  if(JSON.stringify(secs)!==JSON.stringify(cur.sections||[])){
+   cur.sections=secs;setSession(cur);PREFETCHED=false;
+   toast('Your lead sections have been updated.');
+   const v=params().view;if(v==='leads'||v==='history')render(true);
+  }
+ },()=>{});
+}
 function ensureClaims(){
+ watchMyPermissions();
  if(CLAIMS_STATE==='ready'||CLAIMS_STATE==='loading')return;
  const s=session();if(!s||s.role!=='user')return;
  CLAIMS_STATE='loading';loadCachedHistory(s.uid);
@@ -504,7 +521,7 @@ function navHTML(){
  document.getElementById('nav').innerHTML=h;
  document.getElementById('who').textContent=s?s.name:'';
 }
-async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();closeDrawer();toast('Logged out. See you soon.');go('#')}
+async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();PERM_WATCHED=false;closeDrawer();toast('Logged out. See you soon.');go('#')}
 function openModal(html){document.getElementById('sheet').innerHTML=html;document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});

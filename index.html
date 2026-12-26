@@ -499,6 +499,8 @@ send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'
 };
 function icon(n){return '<svg viewBox="0 0 24 24">'+(ICONS[n]||ICONS.store)+'</svg>'}
 function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const has=(...ws)=>ws.some(w=>t.includes(w));
+ if(has('smog hub','smoke hub','smoker hub','smog store','smog apparel','vape','tobacco store'))return'Smog Hub';
+ if(has('consultancy','consultants','visa consultant'))return'Consultancy';
  if(has('rent a car','rent-a-car','car rental'))return'Rent a Car';
  if(has('mobile shop','mobile phone','mobiles','mobile store'))return'Mobile Shop';
  if(has('pharmacy','medical store','clinic','hospital','homeopathic','optical','dental'))return'Pharmacy / Medical';
@@ -520,8 +522,8 @@ function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const ha
  if(has('factory','unit','mill','industries','industry','manufacturer','manufacturing','workshop','flour','rice mill','food products'))return'Factory / Unit';
  if(has('shop','store','traders','dealer','general store','services','mart','center','centre'))return'General Shop / Services';
  return'Other Business'}
-function bizIcon(b){const m={'Pizza / Food':'pizza','Mobile Shop':'phone','Pharmacy / Medical':'medical','Factory / Unit':'store','Textile / Garments':'shirt','Furniture':'sofa','Salon / Beauty':'scissors','Rent a Car':'car','School / Academy':'school','Gym / Fitness':'shield','Property Dealer':'home','Solar / Electric':'shield','Marriage Hall':'home','Sanitary / Tiles / Building Material':'tile','Steel / Engineering':'wrench','Packaging / Plastic':'store','Chemicals':'paint','Electronics / Computer':'wrench','Clothing / Fashion':'shirt','General Shop / Services':'store','Other Business':'store'};return m[b]||'store'}
-const BIZ_ORDER=['Pizza / Food','Mobile Shop','Pharmacy / Medical','Factory / Unit','Textile / Garments','Furniture','Salon / Beauty','Rent a Car','School / Academy','Gym / Fitness','Property Dealer','Solar / Electric','Marriage Hall','Sanitary / Tiles / Building Material','Steel / Engineering','Packaging / Plastic','Chemicals','Electronics / Computer','Clothing / Fashion','General Shop / Services','Other Business'];
+function bizIcon(b){const m={'Smog Hub':'store','Consultancy':'shield','Pizza / Food':'pizza','Mobile Shop':'phone','Pharmacy / Medical':'medical','Factory / Unit':'store','Textile / Garments':'shirt','Furniture':'sofa','Salon / Beauty':'scissors','Rent a Car':'car','School / Academy':'school','Gym / Fitness':'shield','Property Dealer':'home','Solar / Electric':'shield','Marriage Hall':'home','Sanitary / Tiles / Building Material':'tile','Steel / Engineering':'wrench','Packaging / Plastic':'store','Chemicals':'paint','Electronics / Computer':'wrench','Clothing / Fashion':'shirt','General Shop / Services':'store','Other Business':'store'};return m[b]||'store'}
+const BIZ_ORDER=['Smog Hub','Pizza / Food','Consultancy','Mobile Shop','Pharmacy / Medical','Factory / Unit','Textile / Garments','Furniture','Salon / Beauty','Rent a Car','School / Academy','Gym / Fitness','Property Dealer','Solar / Electric','Marriage Hall','Sanitary / Tiles / Building Material','Steel / Engineering','Packaging / Plastic','Chemicals','Electronics / Computer','Clothing / Fashion','General Shop / Services','Other Business'];
 function catIcon(c){c=(c||'').toLowerCase();
  if(c.includes('pizza'))return'pizza'; if(c.includes('car wash')||c.includes('wash'))return'wash';
  if(c.includes('rent a car')||c.includes('showroom')||c.includes('auto'))return'car';
@@ -661,11 +663,11 @@ function leadsHTML(p){
   h+='<h2 class="anim-up">'+(p.sec==='fsd'?'Faisalabad — Choose Area':'Choose Category')+'</h2>'+rowsBlock(group(list,'cat').map(([k,n])=>row('<span class="ic">'+icon(catIcon(k))+'</span>'+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:k}))));
  }else if(p.sec==='fsd'&&p.cat&&!p.biz){
   const bc={};list.forEach(l=>{const b=bizOf(l);bc[b]=(bc[b]||0)+1});
-  h+='<h2 class="anim-up">'+esc(p.cat)+', Faisalabad — Choose Category</h2><p style="color:var(--mut);margin:-6px 0 14px">'+list.length.toLocaleString()+' leads — pizza, mobile shop, pharmacy, factory, jo chahiye woh category kholo.</p>'
-  +rowsBlock([row('<span class="ic">'+icon('store')+'</span>All Categories',list.length,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,biz:'All'}))].concat(BIZ_ORDER.filter(b=>bc[b]).map(b=>row('<span class="ic">'+icon(bizIcon(b))+'</span>'+esc(b),bc[b],href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,biz:b})))));
+  h+='<h2 class="anim-up">'+esc(p.cat)+', Faisalabad — Choose Category</h2><p style="color:var(--mut);margin:-6px 0 14px">'+list.length.toLocaleString()+' leads — pehle category kholo — Smog Hub, Pizza / Food, Mobile Shop, Pharmacy, Factory — leads us ke baad aayengi.</p>'
+  +rowsBlock(BIZ_ORDER.filter(b=>bc[b]).map(b=>row('<span class="ic">'+icon(bizIcon(b))+'</span>'+esc(b),bc[b],href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,biz:b}))));
 }else if(p.sec==='fsd'&&p.cat&&p.biz){
   if(p.biz!=='All')list=list.filter(l=>bizOf(l)===p.biz);
-  CARD_ALL=list;CARD_FILTERED=list;CARD_SHOWN=30;CARD_SEC=p.sec;h+='<h2 class="anim-up">'+esc(p.biz==='All'?'All Categories':p.biz)+' — '+esc(p.cat)+', Faisalabad <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'+'<input class="search" id="q" placeholder="Search name, pizza, mobile, pharmacy..." oninput="filterCards()">'+'<div id="cards"></div>';
+  CARD_ALL=list;CARD_FILTERED=list;CARD_SHOWN=30;CARD_SEC=p.sec;h+='<h2 class="anim-up">'+esc(p.biz==='All'?'All Categories':p.biz)+' — '+esc(p.cat)+', Faisalabad <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'+'<input class="search" id="q" placeholder="Search name, smog hub, pizza, mobile..." oninput="filterCards()">'+'<div id="cards"></div>';
  }else if(!p.country){
   h+='<h2 class="anim-up">Choose Country</h2>'+rowsBlock(group(list,'country').map(([k,n])=>row((FLAGS[k]?'<img class="flag" src="https://flagcdn.com/w80/'+FLAGS[k]+'.png" alt="'+esc(k)+' flag" loading="lazy">':'<span class="ic">'+icon('globe')+'</span>')+esc(k),n,href({view:'leads',sec:p.sec,ch:p.ch,cat:p.cat,country:k}))));
  }else if(!p.city){

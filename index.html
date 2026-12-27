@@ -75,15 +75,36 @@ input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(11,92,2
 .rowbtn .ic svg{width:25px;height:25px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .crumb{color:var(--mut);font-size:14px;margin:12px 2px}.crumb b{color:var(--blue)}
 .back{margin-top:6px}
-.leadcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(7,20,46,.06);content-visibility:auto;contain-intrinsic-size:auto 320px}
+.leadcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(7,20,46,.06);content-visibility:auto;contain-intrinsic-size:auto 430px}
 .leadcard:hover{transform:translateY(-3px)}
 .bizbadge{display:inline-block;background:#0b4fd6;color:#fff;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;margin:0 6px 6px 0}.badge{display:inline-block;background:#fff4d6;color:#92600a;font-weight:800;font-size:12px;padding:5px 11px;border-radius:999px}
 .kindbadge{display:inline-block;background:linear-gradient(90deg,var(--blue),var(--blue2));color:#fff;font-weight:900;font-size:12.5px;padding:6px 12px;border-radius:999px;margin:0 6px 7px 0;box-shadow:0 4px 12px rgba(11,92,255,.28)}
 .lname{font-weight:900;font-size:18px;margin-top:7px}
 .meta{color:var(--blue);font-size:13.5px;font-weight:650;margin:3px 0}
 .src{color:#b45309;font-size:13.5px;font-weight:700;margin:5px 0}.src a{color:var(--blue);text-decoration:underline}
-.pitch{color:var(--mut);font-size:14px;line-height:1.55;background:#f7faff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;white-space:pre-wrap;word-break:break-word}
+.pitch{color:var(--mut);font-size:14px;line-height:1.55;background:#f7faff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;white-space:pre-wrap;word-break:break-word}
 .actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1;justify-content:center;min-width:150px}
+.bizhead{display:flex;gap:14px;align-items:flex-start}
+.bizavatar{width:64px;height:64px;flex:0 0 64px;border-radius:18px;position:relative;display:grid;place-items:center;color:#fff;font-weight:950;font-size:22px;letter-spacing:.03em;box-shadow:0 10px 22px rgba(7,20,46,.22);overflow:hidden;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.bizavatar.sm{width:52px;height:52px;flex-basis:52px;border-radius:15px;font-size:18px}
+.bizavatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bizavatar .avic{position:absolute;right:4px;bottom:4px;width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.bizavatar .avic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bizinfo{min-width:0;flex:1}
+.bizname{font-weight:950;font-size:19px;line-height:1.25;word-break:break-word}
+.biztype{color:var(--blue);font-weight:800;font-size:13.5px;margin-top:2px}
+.bizloc{display:flex;gap:5px;align-items:flex-start;color:var(--mut);font-size:13.5px;font-weight:650;margin-top:3px;word-break:break-word}
+.bizloc svg{width:14px;height:14px;flex:0 0 14px;margin-top:2px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badgerow{margin-top:12px}
+.srcbox{margin-top:12px;border:1px solid var(--line);background:linear-gradient(180deg,#fbfcff,#f4f8ff);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
+.srcrow{display:grid;gap:3px}
+.srclabel{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.srcval{color:var(--ink);font-size:13.5px;font-weight:650;line-height:1.5;word-break:break-word}
+.srcval a{color:var(--blue);font-weight:900;text-decoration:underline}
+.srcbox .kindbadge{margin:0 6px 0 0;vertical-align:middle}
+.pitchlabel{margin:13px 0 6px;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.actions .btn.wa{flex:2;padding:14px 20px;font-size:16px}
+@media(max-width:480px){.leadcard{padding:16px}.bizhead{gap:12px}.bizavatar{width:56px;height:56px;flex-basis:56px;font-size:19px;border-radius:16px}.bizname{font-size:17.5px}.actions{flex-direction:column}.actions .btn{width:100%;min-width:0}}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--dark);color:#fff;padding:14px 22px;border-radius:999px;font-weight:750;z-index:99;transition:transform .25s ease;box-shadow:0 18px 40px rgba(0,0,0,.3);max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;background:rgba(7,20,46,.55);z-index:80;display:grid;place-items:end center;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -132,7 +153,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
  USERS_LOADED=true;return USERS}
 </script>
 <script>
-const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 7108, "fsd": 4383, "sgr": 628, "smg": 79};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 7108, "fsd": 4383, "sgr": 673, "smg": 79};const LEADS={};const LEADS_LOADING={};
 function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
  LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
@@ -264,6 +285,40 @@ function leadKind(l){
  return origin+' → '+contact;
 }
 function kindBadge(l){return '<span class="kindbadge">'+esc(leadKind(l))+'</span>'}
+/* Professional business identity: lead data mein asal logo field nahi
+   hai, is liye koi logo invent nahi hota. Avatar business name ke
+   initials, category ke rang aur chhote category icon se banta hai.
+   Agar data mein kabhi logo/img/image field aaye to wohi asal image
+   dikhegi; image load na ho to initials avatar wapas aa jata hai. */
+const BIZ_COLORS={'Pizza / Food':['linear-gradient(135deg,#fb923c,#dc2626)','#dc2626'],'Factory / Unit':['linear-gradient(135deg,#475569,#0f172a)','#334155'],'Textile / Garments':['linear-gradient(135deg,#a855f7,#6d28d9)','#7c3aed'],'Mobile Shop':['linear-gradient(135deg,#38bdf8,#0369a1)','#0284c7'],'Pharmacy / Medical':['linear-gradient(135deg,#34d399,#047857)','#059669'],'Salon / Beauty':['linear-gradient(135deg,#f472b6,#be185d)','#db2777'],'Furniture':['linear-gradient(135deg,#d97706,#92400e)','#b45309'],'Smog Hub':['linear-gradient(135deg,#64748b,#1e293b)','#475569'],'Rent a Car':['linear-gradient(135deg,#facc15,#ea580c)','#ea580c'],'School / Academy':['linear-gradient(135deg,#60a5fa,#1d4ed8)','#2563eb'],'Gym / Fitness':['linear-gradient(135deg,#f87171,#991b1b)','#b91c1c'],'Property Dealer':['linear-gradient(135deg,#2dd4bf,#0f766e)','#0d9488'],'Solar / Electric':['linear-gradient(135deg,#fbbf24,#d97706)','#d97706'],'Marriage Hall':['linear-gradient(135deg,#e879f9,#86198f)','#a21caf'],'Sanitary / Tiles / Building Material':['linear-gradient(135deg,#94a3b8,#334155)','#475569'],'Steel / Engineering':['linear-gradient(135deg,#78716c,#292524)','#44403c'],'Packaging / Plastic':['linear-gradient(135deg,#4ade80,#15803d)','#16a34a'],'Chemicals':['linear-gradient(135deg,#22d3ee,#155e75)','#0891b2'],'Electronics / Computer':['linear-gradient(135deg,#818cf8,#3730a3)','#4f46e5'],'Clothing / Fashion':['linear-gradient(135deg,#fb7185,#9f1239)','#e11d48'],'Consultancy':['linear-gradient(135deg,#0ea5e9,#1e3a8a)','#0369a1'],'General Shop / Services':['linear-gradient(135deg,#0b5cff,#00a3ff)','#0b5cff'],'Other Business':['linear-gradient(135deg,#0b5cff,#00a3ff)','#0b5cff']};
+function bizInitials(name){let w=String(name||'').replace(/['’]/g,'').replace(/[^A-Za-z0-9 ]+/g,' ').split(/\s+/).filter(x=>x&&!/^(the|and|of|al)$/i.test(x));
+ if(w.length>2&&w[0].length>1&&w[1].length===1)w=w.filter((x,i)=>i!==1);
+ if(!w.length)return 'MS';if(w.length===1)return w[0].slice(0,2).toUpperCase();return (w[0][0]+w[1][0]).toUpperCase()}
+function bizOfCard(l){const b=bizOf(l);
+ /* Card identity ke liye: PVC pipe factory ko Packaging nahi, Factory dikhao.
+    Category grouping (bizOf) ko haath nahi lagaya. */
+ if(b==='Packaging / Plastic'&&/factor|industr|manufacturer/i.test(l.type||''))return 'Factory / Unit';
+ return b}
+function bizAvatar(l,sm){const biz=bizOfCard(l);const col=BIZ_COLORS[biz]||BIZ_COLORS['Other Business'];
+ const img=l.logo||l.img||l.image||'';
+ return '<div class="bizavatar'+(sm?' sm':'')+'" style="background:'+col[0]+'" aria-hidden="true"><span>'+esc(bizInitials(l.name))+'</span>'
+ +(img?'<img src="'+esc(normUrl(img))+'" alt="" loading="lazy" onerror="this.remove()">':'')
+ +'<span class="avic" style="color:'+col[1]+'">'+icon(bizIcon(biz))+'</span></div>'}
+function bizHead(l){const biz=bizOfCard(l);
+ const typeLine=[l.type,biz].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' · ');
+ const loc=[l.area,l.city,l.country].filter((x,i,a)=>x&&a.indexOf(x)===i).join(', ');
+ return '<div class="bizhead">'+bizAvatar(l)+'<div class="bizinfo">'
+ +'<div class="bizname">'+esc(l.name)+'</div>'
+ +(typeLine?'<div class="biztype">'+esc(typeLine)+'</div>':'')
+ +(loc?'<div class="bizloc">'+icon('pin')+'<span>'+esc(loc)+'</span></div>':'')
+ +(l.phone?'<div class="bizloc">'+icon('phone')+'<span>'+esc(l.phone)+'</span></div>':'')
+ +'</div></div>'}
+function srcBox(l,tgt){
+ const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source||'';
+ return '<div class="srcbox">'
+ +'<div class="srcrow"><span class="srclabel">Where this lead came from</span><span class="srcval">'+kindBadge(l)+(srcEn?esc(srcEn):'')+(l.srclink?' · <a href="'+esc(normUrl(l.srclink))+'" target="_blank" rel="noopener">View source</a>':'')+'</span></div>'
+ +'<div class="srcrow"><span class="srclabel">Where your message will go</span><span class="srcval">'+esc(chLabel(l.ch||l.channel))+' — '+esc(tgt.hint)+'</span></div>'
+ +'</div>'}
 
 /* Direct app deep links (mobile-first).
    Android: intent:// links force the real app (Messenger / Instagram /
@@ -289,7 +344,7 @@ function leadTarget(l){
  const parts=u.pathname.split('/').filter(Boolean);
  const T=(url,pkg,label,copy,hint)=>({url:url,appUrl:(IS_ANDROID&&pkg)?appIntent(url,pkg):null,label:label,copy:copy,hint:hint});
  if(ch==='whatsapp'||host==='wa.me')
-  return T(raw,'com.whatsapp','Message on WhatsApp — Just Send',false,'Message is ready inside WhatsApp — just tap send.');
+  return T(raw,'com.whatsapp','Open WhatsApp — Message Ready',false,'Message is ready inside WhatsApp — just tap send.');
  if(ch==='facebook'){
   let user='';
   if(host==='m.me'||host==='messenger.com')user=parts[0]||'';
@@ -424,15 +479,14 @@ async function processQueue(){
 window.addEventListener('online',()=>processQueue());
 let HIST_SHOWN=30;
 function historyCardHTML(c){
- const saving=PENDING.some(p=>p.id===c.id);
+ const saving=PENDING.some(p=>p.id===c.id);const tgt=leadTarget(c);
  return '<div class="leadcard">'
-  +(saving?'<span class="badge" style="background:#fee2e2;color:#b91c1c">Saving to server — do not message again, this lead is yours</span>':'')
-  +kindBadge(c)+'<span class="badge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span>'
-  +'<div class="lname">'+esc(c.name)+'</div>'
-  +'<div class="meta">'+chLabel(c.channel)+' · '+esc(c.country)+' · '+esc(c.city)+' · '+esc(c.area)+(c.phone?' · '+esc(c.phone):'')+'</div>'
-  +'<div class="src">Messaged on '+esc(fmtDate(c.claimedAt))+'</div>'
-  +'<div class="pitch">'+esc(c.pitch)+'</div>'
-  +'<div class="actions"><button class="btn wa" onclick="openLeadLink(this)" data-ch="'+esc(c.channel)+'" data-link="'+esc(c.link)+'" data-kind="'+esc(c.kind||'')+'" data-pitch="'+esc(c.pitch)+'">'+esc(leadTarget(c).label)+'</button>'
+  +(saving?'<div class="badgerow" style="margin:0 0 12px"><span class="badge" style="background:#fee2e2;color:#b91c1c">Saving to server — do not message again, this lead is yours</span></div>':'')
+  +bizHead(c)
+  +'<div class="badgerow"><span class="bizbadge">'+esc(SECTIONS[c.section]?SECTIONS[c.section].name:c.section)+'</span><span class="badge">Messaged on '+esc(fmtDate(c.claimedAt))+'</span></div>'
+  +srcBox(c,tgt)
+  +'<div class="pitchlabel">Ready message</div><div class="pitch">'+esc(c.pitch)+'</div>'
+  +'<div class="actions"><button class="btn wa" onclick="openLeadLink(this)" data-ch="'+esc(c.channel)+'" data-link="'+esc(c.link)+'" data-kind="'+esc(c.kind||'')+'" data-pitch="'+esc(c.pitch)+'">'+esc(tgt.label)+'</button>'
   +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(c.pitch)+'">Copy Message</button></div></div>';
 }
 function paintHistory(){
@@ -497,7 +551,9 @@ pin:'<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="1
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5a3.5 3.5 0 0 1 0 6.6M17.5 15.3c2 .6 3.4 2.1 4 4.7"/>',
 key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16 7l3 3M13.5 9.5l2.5 2.5"/>',
 copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'
+send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+gym:'<path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>'
 };
 function icon(n){return '<svg viewBox="0 0 24 24">'+(ICONS[n]||ICONS.store)+'</svg>'}
 function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const has=(...ws)=>ws.some(w=>t.includes(w));
@@ -524,7 +580,7 @@ function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const ha
  if(has('factory','unit','mill','industries','industry','manufacturer','manufacturing','workshop','flour','rice mill','food products'))return'Factory / Unit';
  if(has('shop','store','traders','dealer','general store','services','mart','center','centre'))return'General Shop / Services';
  return'Other Business'}
-function bizIcon(b){const m={'Smog Hub':'store','Consultancy':'shield','Pizza / Food':'pizza','Mobile Shop':'phone','Pharmacy / Medical':'medical','Factory / Unit':'store','Textile / Garments':'shirt','Furniture':'sofa','Salon / Beauty':'scissors','Rent a Car':'car','School / Academy':'school','Gym / Fitness':'shield','Property Dealer':'home','Solar / Electric':'shield','Marriage Hall':'home','Sanitary / Tiles / Building Material':'tile','Steel / Engineering':'wrench','Packaging / Plastic':'store','Chemicals':'paint','Electronics / Computer':'wrench','Clothing / Fashion':'shirt','General Shop / Services':'store','Other Business':'store'};return m[b]||'store'}
+function bizIcon(b){const m={'Smog Hub':'store','Consultancy':'shield','Pizza / Food':'pizza','Mobile Shop':'phone','Pharmacy / Medical':'medical','Factory / Unit':'factory','Textile / Garments':'shirt','Furniture':'sofa','Salon / Beauty':'scissors','Rent a Car':'car','School / Academy':'school','Gym / Fitness':'gym','Property Dealer':'home','Solar / Electric':'sun','Marriage Hall':'home','Sanitary / Tiles / Building Material':'tile','Steel / Engineering':'wrench','Packaging / Plastic':'store','Chemicals':'paint','Electronics / Computer':'wrench','Clothing / Fashion':'shirt','General Shop / Services':'store','Other Business':'store'};return m[b]||'store'}
 const BIZ_ORDER=['Smog Hub','Pizza / Food','Consultancy','Mobile Shop','Pharmacy / Medical','Factory / Unit','Textile / Garments','Furniture','Salon / Beauty','Rent a Car','School / Academy','Gym / Fitness','Property Dealer','Solar / Electric','Marriage Hall','Sanitary / Tiles / Building Material','Steel / Engineering','Packaging / Plastic','Chemicals','Electronics / Computer','Clothing / Fashion','General Shop / Services','Other Business'];
 function catIcon(c){c=(c||'').toLowerCase();
  if(c.includes('pizza'))return'pizza'; if(c.includes('car wash')||c.includes('wash'))return'wash';
@@ -685,17 +741,13 @@ function leadsHTML(p){
  return h;
 }
 function leadCard(l,sec){
- const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source;
- const tgt=leadTarget(l);const btnEn=tgt.label;
+ const tgt=leadTarget(l);
  return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type+' '+bizOf(l)).toLowerCase())+'">'
- +kindBadge(l)+((sec==='fsd'||sec==='ff'||sec==='sgr'||sec==='smg')?'<span class="bizbadge">'+esc(bizOf(l))+'</span>':'')+'<span class="badge">'+esc(l.type)+'</span>'
- +'<div class="lname">'+esc(l.name)+'</div>'
- +'<div class="meta">'+chLabel(l.ch)+' · '+esc(l.country)+' · '+esc(l.city)+' · '+esc(l.area)+(l.phone?' · '+esc(l.phone):'')+'</div>'
- +'<div class="src">Lead source: '+esc(srcEn)+(l.srclink?' — <a href="'+esc(normUrl(l.srclink))+'" target="_blank" rel="noopener">view source</a>':'')+'</div>'
- +'<div class="pitch">'+esc(l.pitch)+'</div>'
- +'<div class="actions"><button class="btn wa" onclick="claimLead(\''+sec+'\',\''+esc(l.id)+'\',this)">'+btnEn+'</button>'
- +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(l.pitch)+'">Copy Message</button></div>'
- +'<div class="src" style="margin-top:8px">'+esc(tgt.hint)+'</div></div>';
+ +bizHead(l)
+ +srcBox(l,tgt)
+ +'<div class="pitchlabel">Ready message</div><div class="pitch">'+esc(l.pitch)+'</div>'
+ +'<div class="actions"><button class="btn wa" onclick="claimLead(\''+sec+'\',\''+esc(l.id)+'\',this)">'+esc(tgt.label)+'</button>'
+ +'<button class="btn" onclick="copyPitch(this)" data-pitch="'+esc(l.pitch)+'">Copy Message</button></div></div>';
 }
 function copyPitch(btn){
  const t=btn.getAttribute('data-pitch');

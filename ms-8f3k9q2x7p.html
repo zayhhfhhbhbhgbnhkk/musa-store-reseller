@@ -153,7 +153,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
  USERS_LOADED=true;return USERS}
 </script>
 <script>
-const COUNTS={"dec": 604, "ff": 13951, "fsd": 7248, "hot": 1603, "job": 958, "meta": 959, "need": 7, "sgr": 968, "smg": 79, "tb": 1058, "web": 6381};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 13993, "fsd": 7335, "sgr": 979, "smg": 79, "dec": 670, "hot": 1683, "pks": 207, "t1": 1465, "t2": 10477, "t3": 16785, "t4": 4186};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -166,7 +166,7 @@ function decPortfolioLine(country){
  if(arab.includes(country))return 'جميع مشاريع مواقعنا الإلكترونية موجودة في قائمة هذا البورتفوليو، يمكنكم الدخول ومشاهدتها: '+DEC_PORTFOLIO;
  return 'All our website projects are listed in this portfolio, you can go and see them: '+DEC_PORTFOLIO}
 function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
-function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
+function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
  LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
@@ -416,9 +416,9 @@ function claimLead(sec,id,btn){
  const target=leadTarget(l);
  if(PENDING.some(p=>p.id===id)){openTarget(target,l.pitch);return}
  const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:target.url,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
- PENDING.push({sec:sec,id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
+ PENDING.push({sec:(l.osec||sec),id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
  if(!CLAIMED.has(id)){CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1}
- if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:sec,claimedAt:Date.now()},lead));
+ if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:(l.osec||sec),claimedAt:Date.now()},lead));
  removeCardDOM(id);updateAvailDOM();saveCachedHistory(s.uid);
  toast(target.copy?'Lead in history — message copied, paste it and send':'Lead in history — message ready, just send');
  processQueue();
@@ -606,7 +606,13 @@ const SECTIONS={
  sgr:{name:'Sargodha Restaurants',desc:'Sargodha ke restaurants, pizza, fast food, cafe aur bakery — menu aur WhatsApp order website ke liye.',icon:'pizza'},
  fsd:{name:'Faisalabad',desc:'Faisalabad sab se zyada target — factories, plaza, mall, markets, Millat Chowk, Millat Town, Sant Singh Phatak, Nishatabad, har area har business.',icon:'pin'},
  dec:{name:'Decoration',desc:'Decoration walay — shop, restaurant aur business opening, wedding aur event decoration. Jidhar decoration karne jayein, wahan website ki baat, deal final ho to 50-50 profit.',icon:'balloon'},
- hot:{name:'Hot Website Countries',desc:'Woh countries jahan website ki sab se zyada demand hai — Gulf, Malaysia, Thailand, Egypt, Turkey waghera ke businesses. Free demo pehle, pasand aaye tab deal final.',icon:'globe'}
+ hot:{name:'Hot Website Countries',desc:'Woh countries jahan website ki sab se zyada demand hai — Gulf, Malaysia, Thailand, Egypt, Turkey waghera ke businesses. Free demo pehle, pasand aaye tab deal final.',icon:'globe'},
+ pks:{name:'Pakistan Sellers',desc:'Pakistan ke chhote sellers — cloth brands, online products bechne walay, lekin apni website nahi. Products listing, WhatsApp order aur admin panel wali website ke liye.',icon:'shirt'}
+,
+ t1:{name:'Target 1',desc:'Sab se zyada chance walay — pehle in ko message karo. Country, phir city, phir leads.',icon:'pin'},
+ t2:{name:'Target 2',desc:'Target 1 ke baad walay — achay chance walay leads. Country, phir city, phir leads.',icon:'pin'},
+ t3:{name:'Target 3',desc:'Target 2 ke baad walay leads. Country, phir city, phir leads.',icon:'pin'},
+ t4:{name:'Target 4',desc:'Baaki saaray leads. Country, phir city, phir leads.',icon:'pin'}
 };
 const FLAGS={US:'us',Czechia:'cz',Eswatini:'sz',Lesotho:'ls',Lithuania:'lt',Malta:'mt',Pakistan:'pk',India:'in','United States':'us',USA:'us',America:'us',Canada:'ca','Saudi Arabia':'sa','United Arab Emirates':'ae',UAE:'ae','United Kingdom':'gb',UK:'gb',Iran:'ir',Nepal:'np',Oman:'om',Bangladesh:'bd',Nigeria:'ng',Kenya:'ke',Ghana:'gh',Malaysia:'my',Indonesia:'id','Sri Lanka':'lk',Philippines:'ph',Thailand:'th',Egypt:'eg',Morocco:'ma',Tanzania:'tz',Qatar:'qa',Kuwait:'kw',Vietnam:'vn',Turkey:'tr','South Africa':'za',Uganda:'ug',Australia:'au',France:'fr',Germany:'de',China:'cn',Japan:'jp',Brazil:'br',Mexico:'mx',Spain:'es',Italy:'it',Netherlands:'nl',Singapore:'sg',Iraq:'iq',Jordan:'jo',Lebanon:'lb',Yemen:'ye',Afghanistan:'af',Myanmar:'mm',Cambodia:'kh',Ethiopia:'et',Cameroon:'cm',Zambia:'zm',Zimbabwe:'zw',Mozambique:'mz',Angola:'ao',Algeria:'dz',Tunisia:'tn',Libya:'ly',Sudan:'sd',Somalia:'so',Rwanda:'rw',Malawi:'mw',Botswana:'bw',Namibia:'na',Senegal:'sn','Ivory Coast':'ci',Mali:'ml','Burkina Faso':'bf',Niger:'ne',Chad:'td',Benin:'bj',Togo:'tg',Guinea:'gn',Liberia:'lr','Sierra Leone':'sl',Mauritania:'mr',Gambia:'gm',Gabon:'ga',Congo:'cg','DR Congo':'cd',Madagascar:'mg',Mauritius:'mu',Seychelles:'sc',Bahrain:'bh',Cyprus:'cy',Georgia:'ge',Armenia:'am',Azerbaijan:'az',Kazakhstan:'kz',Uzbekistan:'uz',Kyrgyzstan:'kg',Tajikistan:'tj',Turkmenistan:'tm',Mongolia:'mn',Bhutan:'bt',Maldives:'mv',Brunei:'bn',Laos:'la','South Korea':'kr',Korea:'kr',Taiwan:'tw','Hong Kong':'hk','New Zealand':'nz',Ireland:'ie',Portugal:'pt',Greece:'gr',Poland:'pl',Romania:'ro',Hungary:'hu','Czech Republic':'cz',Slovakia:'sk',Croatia:'hr',Serbia:'rs',Bulgaria:'bg',Ukraine:'ua',Russia:'ru',Sweden:'se',Norway:'no',Denmark:'dk',Finland:'fi',Belgium:'be',Switzerland:'ch',Austria:'at',Argentina:'ar',Chile:'cl',Colombia:'co',Peru:'pe',Venezuela:'ve',Ecuador:'ec',Bolivia:'bo',Paraguay:'py',Uruguay:'uy',Panama:'pa','Costa Rica':'cr',Guatemala:'gt',Honduras:'hn','El Salvador':'sv',Nicaragua:'ni',Cuba:'cu',Jamaica:'jm',Bahamas:'bs',Barbados:'bb','Trinidad and Tobago':'tt',Guyana:'gy',Suriname:'sr',Belize:'bz',Haiti:'ht','Dominican Republic':'do','Puerto Rico':'pr'};
 const ICONS={
@@ -799,11 +805,22 @@ function takenListHTML(){
  return ALL_CLAIMS.slice(0,shown).map(c=>claimRowHTML(c,true)).join('')
   +(ALL_CLAIMS.length>shown?'<button class="btn primary" style="width:100%;justify-content:center;padding:14px" onclick="window._takenShown=(window._takenShown||30)+30;paintAdminDynamic()">Show More ('+(ALL_CLAIMS.length-shown).toLocaleString()+' more)</button>':'');
 }
+
+function targetsHidden(){try{return localStorage.getItem('msr_targets_hidden')==='1'}catch(e){return false}}
+function toggleTargets(){try{localStorage.setItem('msr_targets_hidden',targetsHidden()?'0':'1')}catch(e){}render(true)}
+function targetsGridHTML(V){
+ const btn='<p style="margin:16px 0 0"><button class="btn" onclick="toggleTargets()">'+(targetsHidden()?'Targets Show':'Targets Hide')+'</button></p>';
+ if(targetsHidden())return btn;
+ return btn+'<h2 class="anim-up" style="margin:18px 0 4px">Targets — Chance ke hisaab se</h2><p style="color:var(--mut);margin:0 0 12px">Target 1 sab se zyada chance walay, pehle in ko message karo. Phir Target 2, 3, 4. Har target mein Country, phir City, phir Leads.</p>'
+ +'<div class="grid stagger">'+TARGET_SECS.map(k=>'<button class="tile" onclick="go(\'#view='+V+'&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')+'</div>'
+ +'<h2 class="anim-up" style="margin:22px 0 4px">Saaray Sections</h2>';
+}
+
 function adminHTML(){
  const total=Object.values(COUNTS).reduce((a,v)=>a+v,0);
  return '<div><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts, edit their lead permissions, and take leads yourself from every section. Total real leads: <b>'+total.toLocaleString()+'</b> · Taken: <b id="admTaken">'+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+'</b> · Still available: <b id="admAvail">'+(ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...')+'</b></p>'
  +'<p style="margin:16px 0 0;display:flex;gap:9px;flex-wrap:wrap"><button class="btn primary" onclick="go(\'#view=adminleads\')">All Leads — Take Leads Yourself</button><button class="btn" onclick="go(\'#view=adminhistory\')">My History</button><a class="btn ghost" href="./">Open User Panel</a></p></div>'
- +'<div class="grid">'+Object.keys(SECTIONS).map(k=>'<button class="tile" onclick="go(\'#view=adminleads&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')+'</div>'
+ +targetsGridHTML('adminleads')+'<div class="grid">'+Object.keys(SECTIONS).filter(k=>!isTarget(k)).map(k=>'<button class="tile" onclick="go(\'#view=adminleads&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')+'</div>'
  +'<div class="card"><h2 style="margin-top:0">Add New Reseller</h2>'
  +'<label>Username</label><input id="nu" placeholder="Enter username">'
  +'<label>Password</label><input id="np" placeholder="Set a password">'
@@ -881,7 +898,7 @@ async function delUser(i){const u=users()[i];if(!u)return;
 function sendDetails(i){
  const u=users()[i];if(!u)return;
  const link=location.origin+location.pathname.replace('ms-8f3k9q2x7p.html','');
- const secs=u.sections.map(k=>SECTIONS[k].name).join(', ');
+ const secs=u.sections.map(k=>isTarget(k)?'Best Chance Leads (country/city wise)':SECTIONS[k].name).join(', ');
  const msg='Assalam o Alaikum '+u.username+', your Musa Store for Reseller account is ready.\n\nUsername: '+u.username+(CREATED_PW[u.uid]?'\nPassword: '+CREATED_PW[u.uid]:'')+'\nYour lead sections: '+secs+'\n\nLogin here: '+link+'\n\nOpen the link and enter your username and password on the login screen. Your leads will be waiting for you.';
  window.open('https://wa.me/'+u.whatsapp+'?text='+encodeURIComponent(msg),'_blank');
 }
@@ -913,23 +930,84 @@ function rowsBlock(rows){ROW_HTML_ALL=rows;ROW_SHOWN=60;
 let PREFETCHED=false;
 function prefetchSections(){
  if(PREFETCHED)return;PREFETCHED=true;
- const secs=mySections().slice().sort((a,b)=>(COUNTS[a]||0)-(COUNTS[b]||0));
+ const secs=mySections().filter(k=>!isTarget(k)).slice().sort((a,b)=>(COUNTS[a]||0)-(COUNTS[b]||0));
  const next=()=>{const k=secs.shift();if(!k)return;ensureSection(k).then(next).catch(next)};
  if(window.requestIdleCallback)requestIdleCallback(next,{timeout:3000});else setTimeout(next,600);
 }
+
+/* ===== TARGET SYSTEM (Zaib 28 Dec 2026) =====
+   Targets chance ke hisaab se combine hain: Target 1 sab se zyada
+   chance, phir 2, 3, 4. Flow: Target > Country > City > Leads.
+   Index file data/targets-index.json mein har target ki leads ke
+   [section,id,country,city,name,cat,phone] hain; city khulne par
+   asal section file se poori lead (pitch waghera) load hoti hai.
+   Claim asal section (osec) se hota hai, is liye target se li gayi
+   lead har jagah hide ho jati hai aur doosra nahi le sakta. */
+const TARGET_SECS=['t1','t2','t3','t4'];
+function isTarget(k){return TARGET_SECS.includes(k)}
+let TARGET_INDEX=null;const TARGET_FULL={};
+function ensureTarget(t){
+ if(LEADS[t])return Promise.resolve(LEADS[t]);
+ if(LEADS_LOADING[t])return LEADS_LOADING[t];
+ LEADS_LOADING[t]=fetch('data/targets-index.json?v='+((COUNTS.t1||0)+(COUNTS.t2||0))).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(idx=>{
+  TARGET_INDEX=idx;
+  TARGET_SECS.forEach(k=>{LEADS[k]=(idx[k]||[]).map(a=>({osec:a[0],id:a[1],country:a[2]||'',city:a[3]||'',name:a[4]||'',cat:a[5]||'',type:a[5]||'',ch:'whatsapp',area:'',phone:a[6]||'',pitch:'',link:''}))});
+  return LEADS[t];
+ }).catch(e=>{delete LEADS_LOADING[t];throw e});
+ return LEADS_LOADING[t];
+}
+function targetCityFull(t,country,city){
+ const key=t+'|'+country+'|'+city;
+ if(TARGET_FULL[key])return Promise.resolve();
+ const stubs=(LEADS[t]||[]).filter(l=>l.country===country&&l.city===city);
+ const secs=[...new Set(stubs.map(l=>l.osec))];
+ return Promise.all(secs.map(s=>ensureSection(s).catch(()=>[]))).then(()=>{
+  const byId={};secs.forEach(s=>{(LEADS[s]||[]).forEach(l=>{byId[l.id]=Object.assign({},l,{osec:s})})});
+  LEADS[t]=LEADS[t].map(l=>(l.country===country&&l.city===city&&byId[l.id])?byId[l.id]:l);
+  TARGET_FULL[key]=true;
+ });
+}
+function targetLeadsHTML(p,V){
+ const isAdm=V==='adminleads';
+ let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
+ const row=(inner,n,link)=>'<button class="rowbtn" onclick="go(\''+link+'\')">'+inner+'<span class="n">'+n.toLocaleString()+'</span></button>';
+ let crumb='<b>'+esc(SECTIONS[p.sec].name)+'</b>';
+ if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city);
+ let back='#view='+V;
+ if(p.city)back=href({view:V,sec:p.sec,country:p.country});
+ else if(p.country)back=href({view:V,sec:p.sec});
+ let h='<button class="btn ghost back" onclick="go(\''+back+'\')">← Back</button><div class="crumb">'+crumb+'</div>';
+ if(!p.country){
+  h+='<h2 class="anim-up">Choose Country</h2><p style="color:var(--mut);margin:-6px 0 14px">'+list.length.toLocaleString()+' leads — pehle country kholo, phir city, phir leads.</p>'
+  +rowsBlock(group(list,'country').map(([k,n])=>row((FLAGS[k]?'<img class="flag" src="https://flagcdn.com/w80/'+FLAGS[k]+'.png" alt="" loading="lazy">':'<span class="ic">'+icon('globe')+'</span>')+esc(k||'Other'),n,href({view:V,sec:p.sec,country:k}))));
+ }else if(!p.city){
+  list=list.filter(l=>l.country===p.country);
+  h+='<h2 class="anim-up">'+esc(p.country)+' — Choose City</h2>'
+  +rowsBlock(group(list,'city').map(([k,n])=>row('<span class="ic">'+icon('pin')+'</span>'+esc(k||'Other'),n,href({view:V,sec:p.sec,country:p.country,city:k}))));
+ }else{
+  const key=p.sec+'|'+p.country+'|'+p.city;
+  if(!TARGET_FULL[key]){targetCityFull(p.sec,p.country,p.city).then(()=>render(true)).catch(()=>toast('Leads could not load. Check connection and try again.'));
+   return h+'<div class="card anim-zoom"><h2 style="margin-top:0">'+esc(p.city)+'</h2><p style="color:var(--mut)">Loading leads...</p></div>';}
+  list=list.filter(l=>l.country===p.country&&l.city===p.city&&l.pitch);
+  CARD_ALL=list;CARD_FILTERED=list;CARD_SHOWN=30;CARD_SEC=p.sec;
+  h+='<h2 class="anim-up">'+esc(p.city)+', '+esc(p.country)+' <small style="color:var(--mut)">('+list.length+' leads)</small></h2><input class="search" id="q" placeholder="Search name or type..." oninput="filterCards()"><div id="cards"></div>';
+ }
+ return h;
+}
+
 function leadsHTML(p){
  const s=session();const isAdm=!!(s&&s.role==='admin');
  const V=isAdm?'adminleads':'leads',HV=isAdm?'adminhistory':'history';
- const secs=mySections();
+ const secs=mySections().filter(k=>!isTarget(k));
  ensureClaims();prefetchSections();
  if(!p.sec){
   return '<div class="anim-up"><h1 style="font-size:34px">'+(isAdm?'All Leads':'My Leads')+'</h1><p class="lead" style="margin:0">'+(isAdm?'Every section is open for you — no permission needed. Message a lead and it moves to your history and hides from all resellers.':'Choose a section to start. Leads already messaged by any reseller are hidden.')+'</p></div>'
-  +'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view='+V+'&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')
+  +(isAdm?targetsGridHTML(V):'')+'<div class="grid stagger">'+secs.map(k=>'<button class="tile" onclick="go(\'#view='+V+'&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')
   +'<button class="tile" onclick="go(\'#view='+HV+'\')"><span class="count" data-histcount>'+MY_CLAIMS.length.toLocaleString()+'</span><div class="ic">'+icon('msg')+'</div><b>My History</b><p>Leads you have messaged. Hidden from all resellers.</p></button></div>';
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view='+V+'\')">Back to Leads</button></div>';
- if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view===V&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
- const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec','hot'].includes(p.sec);
+ if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view===V&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}if(isTarget(p.sec))return targetLeadsHTML(p,V);let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
+ const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec','hot','pks'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
  if(p.biz)crumb+=' › '+esc(p.biz); if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city); if(p.area)crumb+=' › '+esc(p.area);

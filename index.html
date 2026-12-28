@@ -153,7 +153,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
  USERS_LOADED=true;return USERS}
 </script>
 <script>
-const COUNTS={"dec": 193, "ff": 13825, "fsd": 7201, "job": 958, "meta": 959, "need": 7, "sgr": 957, "smg": 79, "tb": 1058, "web": 6381};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"dec": 312, "ff": 13927, "fsd": 7218, "job": 958, "meta": 959, "need": 7, "sgr": 958, "smg": 79, "tb": 1058, "web": 6381, "hot": 616};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -528,7 +528,8 @@ const SECTIONS={
  ff:{name:'Factories',desc:'Factories and manufacturers — Pakistan and out of country. Pipe, plastic, textile, industrial. Demo ready.',icon:'factory'},
  sgr:{name:'Sargodha Restaurants',desc:'Sargodha ke restaurants, pizza, fast food, cafe aur bakery — menu aur WhatsApp order website ke liye.',icon:'pizza'},
  fsd:{name:'Faisalabad',desc:'Faisalabad sab se zyada target — factories, plaza, mall, markets, Millat Chowk, Millat Town, Sant Singh Phatak, Nishatabad, har area har business.',icon:'pin'},
- dec:{name:'Decoration',desc:'Decoration walay — shop, restaurant aur business opening, wedding aur event decoration. Jidhar decoration karne jayein, wahan website ki baat, deal final ho to 50-50 profit.',icon:'balloon'}
+ dec:{name:'Decoration',desc:'Decoration walay — shop, restaurant aur business opening, wedding aur event decoration. Jidhar decoration karne jayein, wahan website ki baat, deal final ho to 50-50 profit.',icon:'balloon'},
+ hot:{name:'Hot Website Countries',desc:'Woh countries jahan website ki sab se zyada demand hai — Gulf, Malaysia, Thailand, Egypt, Turkey waghera ke businesses. Free demo pehle, pasand aaye tab deal final.',icon:'globe'}
 };
 const FLAGS={US:'us',Czechia:'cz',Eswatini:'sz',Lesotho:'ls',Lithuania:'lt',Malta:'mt',Pakistan:'pk',India:'in','United States':'us',USA:'us',America:'us',Canada:'ca','Saudi Arabia':'sa','United Arab Emirates':'ae',UAE:'ae','United Kingdom':'gb',UK:'gb',Iran:'ir',Nepal:'np',Oman:'om',Bangladesh:'bd',Nigeria:'ng',Kenya:'ke',Ghana:'gh',Malaysia:'my',Indonesia:'id','Sri Lanka':'lk',Philippines:'ph',Thailand:'th',Egypt:'eg',Morocco:'ma',Tanzania:'tz',Qatar:'qa',Kuwait:'kw',Vietnam:'vn',Turkey:'tr','South Africa':'za',Uganda:'ug',Australia:'au',France:'fr',Germany:'de',China:'cn',Japan:'jp',Brazil:'br',Mexico:'mx',Spain:'es',Italy:'it',Netherlands:'nl',Singapore:'sg',Iraq:'iq',Jordan:'jo',Lebanon:'lb',Yemen:'ye',Afghanistan:'af',Myanmar:'mm',Cambodia:'kh',Ethiopia:'et',Cameroon:'cm',Zambia:'zm',Zimbabwe:'zw',Mozambique:'mz',Angola:'ao',Algeria:'dz',Tunisia:'tn',Libya:'ly',Sudan:'sd',Somalia:'so',Rwanda:'rw',Malawi:'mw',Botswana:'bw',Namibia:'na',Senegal:'sn','Ivory Coast':'ci',Mali:'ml','Burkina Faso':'bf',Niger:'ne',Chad:'td',Benin:'bj',Togo:'tg',Guinea:'gn',Liberia:'lr','Sierra Leone':'sl',Mauritania:'mr',Gambia:'gm',Gabon:'ga',Congo:'cg','DR Congo':'cd',Madagascar:'mg',Mauritius:'mu',Seychelles:'sc',Bahrain:'bh',Cyprus:'cy',Georgia:'ge',Armenia:'am',Azerbaijan:'az',Kazakhstan:'kz',Uzbekistan:'uz',Kyrgyzstan:'kg',Tajikistan:'tj',Turkmenistan:'tm',Mongolia:'mn',Bhutan:'bt',Maldives:'mv',Brunei:'bn',Laos:'la','South Korea':'kr',Korea:'kr',Taiwan:'tw','Hong Kong':'hk','New Zealand':'nz',Ireland:'ie',Portugal:'pt',Greece:'gr',Poland:'pl',Romania:'ro',Hungary:'hu','Czech Republic':'cz',Slovakia:'sk',Croatia:'hr',Serbia:'rs',Bulgaria:'bg',Ukraine:'ua',Russia:'ru',Sweden:'se',Norway:'no',Denmark:'dk',Finland:'fi',Belgium:'be',Switzerland:'ch',Austria:'at',Argentina:'ar',Chile:'cl',Colombia:'co',Peru:'pe',Venezuela:'ve',Ecuador:'ec',Bolivia:'bo',Paraguay:'py',Uruguay:'uy',Panama:'pa','Costa Rica':'cr',Guatemala:'gt',Honduras:'hn','El Salvador':'sv',Nicaragua:'ni',Cuba:'cu',Jamaica:'jm',Bahamas:'bs',Barbados:'bb','Trinidad and Tobago':'tt',Guyana:'gy',Suriname:'sr',Belize:'bz',Haiti:'ht','Dominican Republic':'do','Puerto Rico':'pr'};
 const ICONS={
@@ -717,7 +718,7 @@ function leadsHTML(p){
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view=leads\')">Back to My Leads</button></div>';
  if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view==='leads'&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
- const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec'].includes(p.sec);
+ const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec','hot'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
  if(p.biz)crumb+=' › '+esc(p.biz); if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city); if(p.area)crumb+=' › '+esc(p.area);

@@ -153,7 +153,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
  USERS_LOADED=true;return USERS}
 </script>
 <script>
-const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 14349, "fsd": 7546, "sgr": 995, "smg": 79, "dec": 1065, "hot": 2540, "pks": 1526, "t1": 3012, "t2": 10889, "t3": 17839, "t4": 4326};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 14349, "fsd": 7546, "sgr": 995, "smg": 79, "dec": 1065, "hot": 2540, "pks": 1526, "t1": 3058, "t2": 10963, "t3": 17889, "t4": 4326, "eml": 170};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -167,7 +167,7 @@ function decPortfolioLine(country){
  return 'All our website projects are listed in this portfolio, you can go and see them: '+DEC_PORTFOLIO}
 function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
 function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----
@@ -279,7 +279,8 @@ function leadKind(l){
  else if(sh.includes('tiktok'))origin=sp.includes('video')?'TikTok Video':'TikTok Profile';
  else if(src)origin='Online Listing';
  let contact='';
- if(lh==='wa.me'||ch==='whatsapp')contact='WhatsApp Direct Message';
+ if(ch==='email'||String(l.link||'').trim().toLowerCase().startsWith('mailto:'))contact='Email Ready Message';
+ else if(lh==='wa.me'||ch==='whatsapp')contact='WhatsApp Direct Message';
  else if(lh==='m.me'||lh==='messenger.com')contact='Messenger DM';
  else if(lh==='ig.me')contact='Instagram DM';
  else if(lh.endsWith('facebook.com'))contact='Open Facebook Post';
@@ -291,7 +292,7 @@ function leadKind(l){
  else if(lh.includes('olx.'))contact='Contact Seller';
  else if(lh.includes('airtasker'))contact='Reply on Task';
  else contact='Open Profile — Message';
- if(!origin)return contact;
+ if(!origin)return contact==='Email Ready Message'?'Public Email Listing → Email Ready Message':contact;
  if(contact.endsWith('DM')&&origin.replace(' Profile','')===contact.replace(' DM','').replace(' — DM',''))return origin+' — DM';
  if(origin===contact)return origin;
  return origin+' → '+contact;
@@ -323,7 +324,8 @@ function bizHead(l){const biz=bizOfCard(l);
  +'<div class="bizname">'+esc(l.name)+'</div>'
  +(typeLine?'<div class="biztype">'+esc(typeLine)+'</div>':'')
  +(loc?'<div class="bizloc">'+icon('pin')+'<span>'+esc(loc)+'</span></div>':'')
- +(l.phone?'<div class="bizloc">'+icon('phone')+'<span>'+esc(l.phone)+'</span></div>':'')
+ +((l.phone&&!String(l.phone).includes('@'))?'<div class="bizloc">'+icon('phone')+'<span>'+esc(l.phone)+'</span></div>':'')
+ +(emailOf(l)?'<div class="bizloc">'+icon('mail')+'<span>'+esc(emailOf(l))+'</span></div>':'')
  +'</div></div>'}
 function srcBox(l,tgt){
  const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source||'';
@@ -348,13 +350,36 @@ function appIntent(httpsUrl,pkg){
   return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(httpsUrl)+';end';
  }catch(e){return httpsUrl}
 }
+/* Email leads (ch:'email'): address email/mail field, mailto link, bare
+   email link, ya phone field mein ho sakta hai — chaaron chalenge.
+   Subject lead ke subject field se, warna pitch ki pehli "Subject:" line
+   se, warna business name se banta hai; pitch email body hai. */
+function emailOf(l){if(!l)return '';
+ const direct=String(l.email||l.mail||'').trim();if(direct.includes('@'))return direct;
+ const link=String(l.link||'').trim();
+ if(/^mailto:/i.test(link)){const a=link.slice(7).split('?')[0];try{return decodeURIComponent(a)}catch(e){return a}}
+ if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(link))return link;
+ const ph=String(l.phone||'').trim();if(ph.includes('@'))return ph;
+ return direct}
+function emailParts(l){let body=String(l.pitch||'');let subj=String(l.subject||l.subj||'').trim();
+ const m=body.match(/^\s*subject\s*:\s*(.+)\n+/i);
+ if(m){if(!subj)subj=m[1].trim();body=body.slice(m[0].length)}
+ if(!subj)subj=l.name?('Professional website for '+l.name+' — free demo'):'Professional website — free demo';
+ return{subject:subj,body:body}}
 function leadTarget(l){
  const raw=normUrl(l.link);const ch=String(l.ch||l.channel||'').toLowerCase();
  const kind=String(l.kind||'');
+ const T=(url,pkg,label,copy,hint)=>({url:url,appUrl:(IS_ANDROID&&pkg)?appIntent(url,pkg):null,label:label,copy:copy,hint:hint});
+ if(ch==='email'||/^mailto:/i.test(String(l.link||'').trim())||(!ch&&emailOf(l))){
+  const addr=emailOf(l);const parts2=emailParts(l);
+  let subj=parts2.subject,body=parts2.body;
+  try{const q=new URL(String(l.link||'').trim()).searchParams;
+   if(q.get('subject'))subj=q.get('subject');if(q.get('body'))body=q.get('body')}catch(e){}
+  const url=addr?('mailto:'+addr+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body)):'#';
+  return T(url,null,'Open Email — Message Ready',false,'Opens your email app — subject and message are ready, just tap send.');}
  let u;try{u=new URL(raw)}catch(e){return{url:raw||'#',label:'Open Profile — Paste & Send',copy:true,hint:'Message auto-copies — paste it there and send.'}}
  const host=u.hostname.replace(/^www\./,'').toLowerCase();
  const parts=u.pathname.split('/').filter(Boolean);
- const T=(url,pkg,label,copy,hint)=>({url:url,appUrl:(IS_ANDROID&&pkg)?appIntent(url,pkg):null,label:label,copy:copy,hint:hint});
  if(ch==='whatsapp'||host==='wa.me'){
   const wa=(raw.includes('text=')||!l.pitch)?raw:('https://wa.me/'+String(l.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(l.pitch));
   return T(wa,'com.whatsapp','Open WhatsApp — Message Ready',false,'Message is ready inside WhatsApp — just tap send.');}
@@ -411,6 +436,7 @@ function copyText(t){
 function openTarget(t,pitch){
  if(t.copy)copyText(pitch||'');
  if(t.appUrl){window.location.href=t.appUrl}
+ else if(String(t.url).toLowerCase().startsWith('mailto:')){window.location.href=t.url}
  else window.open(t.url,'_blank');
 }
 function openLeadLink(btn){
@@ -428,12 +454,12 @@ function claimLead(sec,id,btn){
  if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
  const target=leadTarget(l);
  if(PENDING.some(p=>p.id===id)){openTarget(target,l.pitch);return}
- const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:l.phone||'',link:target.url,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
+ const lead={name:l.name,type:l.type,channel:l.ch,category:l.cat||'',country:l.country,city:l.city,area:l.area,phone:(l.phone&&!String(l.phone).includes('@'))?l.phone:(emailOf(l)||l.phone||''),link:target.url,pitch:l.pitch,resellerUid:s.uid,resellerUsername:s.name};
  PENDING.push({sec:(l.osec||sec),id:id,uid:s.uid,username:s.name,lead:lead,at:Date.now(),tries:0});savePending();
  if(!CLAIMED.has(id)){CLAIMED.add(id);CLAIMED_BY_SEC[sec]=(CLAIMED_BY_SEC[sec]||0)+1}
  if(!MY_CLAIMS.some(c=>c.id===id))MY_CLAIMS.unshift(Object.assign({id:id,section:(l.osec||sec),claimedAt:Date.now()},lead));
  removeCardDOM(id);updateAvailDOM();saveCachedHistory(s.uid);
- toast(target.copy?'Lead in history — message copied, paste it and send':'Lead in history — message ready, just send');
+ toast(target.copy?'Lead in history — message copied, paste it and send':(String(target.url).toLowerCase().startsWith('mailto:')?'Lead in history — email ready, bas send karo':'Lead in history — message ready, just send'));
  processQueue();
  /* WhatsApp/app sab se aakhir mein: pending pehle localStorage mein pakka
     save ho jata hai, app khulne se page band bhi ho to lead hide/history
@@ -530,7 +556,8 @@ const SECTIONS={
  fsd:{name:'Faisalabad',desc:'Faisalabad sab se zyada target — factories, plaza, mall, markets, Millat Chowk, Millat Town, Sant Singh Phatak, Nishatabad, har area har business.',icon:'pin'},
  dec:{name:'Decoration',desc:'Decoration walay — shop, restaurant aur business opening, wedding aur event decoration. Jidhar decoration karne jayein, wahan website ki baat, deal final ho to 50-50 profit.',icon:'balloon'},
  hot:{name:'Hot Website Countries',desc:'Woh countries jahan website ki sab se zyada demand hai — Gulf, Malaysia, Thailand, Egypt, Turkey waghera ke businesses. Free demo pehle, pasand aaye tab deal final.',icon:'globe'},
- pks:{name:'Pakistan Sellers',desc:'Pakistan ke chhote sellers — cloth brands, online products bechne walay, lekin apni website nahi. Products listing, WhatsApp order aur admin panel wali website ke liye.',icon:'shirt'}
+ pks:{name:'Pakistan Sellers',desc:'Pakistan ke chhote sellers — cloth brands, online products bechne walay, lekin apni website nahi. Products listing, WhatsApp order aur admin panel wali website ke liye.',icon:'shirt'},
+ eml:{name:'Email Leads',desc:'Bare businesses duniya bhar se jin ki apni website nahi — public email par ready message, button dabane par email app khulegi, subject aur message ready hoga, bas send karna hai.',icon:'mail'}
 ,
  t1:{name:'Best Chance Leads',desc:'Sab se zyada chance walay leads — pehle in ko message karo. Country, phir city, phir leads.',icon:'pin'},
  t2:{name:'Top Leads',desc:'Achay chance walay leads. Country, phir city, phir leads.',icon:'pin'},
@@ -575,7 +602,8 @@ copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 
 send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 gym:'<path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>',
-balloon:'<path d="M12 3a6 7 0 0 1 6 7c0 4-3.5 7-6 7s-6-3-6-7a6 7 0 0 1 6-7z"/><path d="M10.5 17h3l-1.5 2zM12 19c0 1.5-1.5 1.5-1.5 3"/>'
+balloon:'<path d="M12 3a6 7 0 0 1 6 7c0 4-3.5 7-6 7s-6-3-6-7a6 7 0 0 1 6-7z"/><path d="M10.5 17h3l-1.5 2zM12 19c0 1.5-1.5 1.5-1.5 3"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'
 };
 function icon(n){return '<svg viewBox="0 0 24 24">'+(ICONS[n]||ICONS.store)+'</svg>'}
 function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const has=(...ws)=>ws.some(w=>t.includes(w));
@@ -622,8 +650,8 @@ function catIcon(c){c=(c||'').toLowerCase();
  if(c.includes('marriage')||c.includes('banquet'))return'home';
  if(c.includes('electronic'))return'wrench';
  return'store'}
-function chIcon(c){c=(c||'').toLowerCase();if(c==='whatsapp')return'msg';if(c==='instagram')return'cam';if(c==='youtube')return'play';if(c==='threads'||c==='x'||c==='twitter')return'at';return'users'}
-function chLabel(c){const m={whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',threads:'Threads',x:'X',youtube:'YouTube',olx:'OLX',linkedin:'LinkedIn'};return m[String(c).toLowerCase()]||c}
+function chIcon(c){c=(c||'').toLowerCase();if(c==='email')return'mail';if(c==='whatsapp')return'msg';if(c==='instagram')return'cam';if(c==='youtube')return'play';if(c==='threads'||c==='x'||c==='twitter')return'at';return'users'}
+function chLabel(c){const m={whatsapp:'WhatsApp',email:'Email',facebook:'Facebook',instagram:'Instagram',threads:'Threads',x:'X',youtube:'YouTube',olx:'OLX',linkedin:'LinkedIn'};return m[String(c).toLowerCase()]||c}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function users(){return USERS}
 function session(){try{const s=JSON.parse(localStorage.getItem('msr_user_session'));if(s&&s.role==='user')return s;const o=JSON.parse(localStorage.getItem('msr_session'));if(o&&o.role==='user'){localStorage.setItem('msr_user_session',JSON.stringify(o));return o}return null}catch(e){return null}}
@@ -689,7 +717,7 @@ function mySections(){
  return Array.isArray(s.sections)?s.sections:[];
 }
 function group(list,key){const m={};list.forEach(l=>{m[l[key]]=(m[l[key]]||0)+1});
- const ord=['whatsapp','instagram','facebook','threads','youtube','x','olx','linkedin'];
+ const ord=['whatsapp','email','instagram','facebook','threads','youtube','x','olx','linkedin'];
  return Object.entries(m).sort((a,b)=>key==='ch'?(ord.indexOf(a[0])-ord.indexOf(b[0])):(b[1]-a[1]))}
 let CARD_ALL=[],CARD_FILTERED=[],CARD_SHOWN=30,CARD_SEC='',ROW_HTML_ALL=[],ROW_SHOWN=60,SEARCH_TIMER=null;
 function paintCards(){
@@ -722,9 +750,9 @@ let TARGET_INDEX=null;const TARGET_FULL={};
 function ensureTarget(t){
  if(LEADS[t])return Promise.resolve(LEADS[t]);
  if(LEADS_LOADING[t])return LEADS_LOADING[t];
- LEADS_LOADING[t]=fetch('data/targets-index.json?v='+((COUNTS.t1||0)+(COUNTS.t2||0))).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(idx=>{
+ LEADS_LOADING[t]=fetch('data/targets-index.json?v='+((COUNTS.t1||0)+(COUNTS.t2||0)+(COUNTS.eml||0))).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(idx=>{
   TARGET_INDEX=idx;
-  TARGET_SECS.forEach(k=>{LEADS[k]=(idx[k]||[]).map(a=>({osec:a[0],id:a[1],country:a[2]||'',city:a[3]||'',name:a[4]||'',cat:a[5]||'',type:a[5]||'',ch:'whatsapp',area:'',phone:a[6]||'',pitch:'',link:''}))});
+  TARGET_SECS.forEach(k=>{LEADS[k]=(idx[k]||[]).map(a=>({osec:a[0],id:a[1],country:a[2]||'',city:a[3]||'',name:a[4]||'',cat:a[5]||'',type:a[5]||'',ch:(a[0]==='eml'?'email':'whatsapp'),area:'',phone:a[6]||'',email:(a[6]&&String(a[6]).includes('@')?a[6]:''),pitch:'',link:''}))});
   return LEADS[t];
  }).catch(e=>{delete LEADS_LOADING[t];throw e});
  return LEADS_LOADING[t];
@@ -778,7 +806,7 @@ function leadsHTML(p){
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view=leads\')">Back to My Leads</button></div>';
  if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view==='leads'&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}if(isTarget(p.sec))return targetLeadsHTML(p,'leads');let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
- const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec','hot','pks'].includes(p.sec);
+ const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec','hot','pks','eml'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
  if(p.biz)crumb+=' › '+esc(p.biz); if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city); if(p.area)crumb+=' › '+esc(p.area);
@@ -820,7 +848,7 @@ function leadsHTML(p){
 }
 function leadCard(l,sec){
  const tgt=leadTarget(l);
- return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type+' '+bizOf(l)).toLowerCase())+'">'
+ return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type+' '+bizOf(l)+' '+emailOf(l)).toLowerCase())+'">'
  +bizHead(l)
  +srcBox(l,tgt)
  +'<div class="pitchlabel">Ready message</div><div class="pitch">'+esc(l.pitch)+'</div>'

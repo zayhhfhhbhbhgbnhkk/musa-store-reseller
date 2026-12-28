@@ -154,8 +154,20 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
 </script>
 <script>
 const COUNTS={"ff": 13120, "fsd": 6769, "job": 958, "meta": 959, "need": 7, "sgr": 943, "smg": 79, "tb": 1058, "web": 6381, "dec": 193};const LEADS={};const LEADS_LOADING={};
+/* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
+   mein simple website portfolio ka link lazmi hai — store wala portfolio
+   nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
+   usi language mein jo lead ke country ki hai. */
+const DEC_PORTFOLIO='https://zayhhfhhbhbhgbnhkk.github.io/musa-portfolio/';
+function decPortfolioLine(country){
+ const L={'Pakistan':'Hamare saare website projects is portfolio mein listing mein pare hain, aap ja kar dekh bhi sakte hain: ','India':'Hamare saare website projects is portfolio mein listing mein pare hain, aap ja kar dekh bhi sakte hain: ','Bangladesh':'আমাদের সব ওয়েবসাইট প্রজেক্ট এই পোর্টফোলিওতে তালিকায় আছে, আপনি গিয়ে দেখতে পারেন: ','Nepal':'हाम्रा सबै वेबसाइट प्रोजेक्टहरू यो पोर्टफोलियोमा सूचीमा छन्, तपाईं गएर हेर्न सक्नुहुन्छ: ','Sri Lanka':'අපේ සියලුම වෙබ් අඩවි ව්‍යාපෘති මෙම portfolio එකේ ලැයිස්තුගත කර ඇත, ඔබට ගොස් බලන්න පුළුවන්: ','Malaysia':'Semua projek laman web kami disenaraikan dalam portfolio ini, anda boleh pergi melihatnya: ','Indonesia':'Semua projek laman web kami disenaraikan dalam portfolio ini, anda boleh pergi melihatnya: ','Thailand':'โปรเจกต์เว็บไซต์ทั้งหมดของเราอยู่ในรายการพอร์ตโฟลิโอนี้ คุณสามารถเข้าไปดูได้: ','Vietnam':'Tất cả các dự án website của chúng tôi đều có trong danh sách portfolio này, bạn có thể vào xem: ','Turkey':'Tüm web sitesi projelerimiz bu portföyde listeleniyor, gidip bakabilirsiniz: '};
+ const arab=['UAE','Saudi Arabia','Qatar','Oman','Kuwait','Egypt','Morocco','Bahrain'];
+ if(L[country])return L[country]+DEC_PORTFOLIO;
+ if(arab.includes(country))return 'جميع مشاريع مواقعنا الإلكترونية موجودة في قائمة هذا البورتفوليو، يمكنكم الدخول ومشاهدتها: '+DEC_PORTFOLIO;
+ return 'All our website projects are listed in this portfolio, you can go and see them: '+DEC_PORTFOLIO}
+function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
 function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----

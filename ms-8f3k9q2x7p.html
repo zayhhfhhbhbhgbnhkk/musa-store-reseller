@@ -140,6 +140,8 @@ footer{text-align:center;color:var(--mut);padding:26px;font-size:14px}
 <script>
 const MSR_FIREBASE_CONFIG={apiKey:"AIzaSyCPQczy7UOuJOwd7MuMsgM8lELoS6VjPtE",authDomain:"musa-whatsapp-bot.firebaseapp.com",projectId:"musa-whatsapp-bot",storageBucket:"musa-whatsapp-bot.firebasestorage.app",messagingSenderId:"128619669418",appId:"1:128619669418:web:9fd8faddbe20da42422dd3"};
 let msrApp=null,msrAuth=null,msrDb=null,USERS=[],USERS_LOADED=false,CREATED_PW={},USERS_UNSUB=null;
+let USERS_STATE='idle',USERS_ERR='',USERS_RETRY=0,USERS_RETRY_TIMER=null,USERS_WATCH_WAITING=false;
+const USERS_CACHE_KEY='msr_users_cache_v1';
 try{msrApp=firebase.initializeApp(MSR_FIREBASE_CONFIG);msrAuth=firebase.auth();msrDb=firebase.firestore();}catch(e){console.warn('Database init failed',e)}
 function msrEmail(u){return u.trim().toLowerCase()+'@musastorereseller.local'}
 function msrErr(e){const c=(e&&e.code)||'';
@@ -149,19 +151,61 @@ function msrErr(e){const c=(e&&e.code)||'';
  if(c.includes('weak-password'))return 'Password must be at least 6 characters long.';
  if(c.includes('network'))return 'Network problem. Please check your connection and try again.';
  return 'Something went wrong. Please try again.'}
-async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get();
- USERS=snap.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>String(a.username).localeCompare(String(b.username)));
- USERS_LOADED=true;return USERS}
+function usersPaint(){if(typeof paintAdminDynamic==='function')paintAdminDynamic()}
+function sortUsers(list){return list.sort((a,b)=>String(a.username).localeCompare(String(b.username)))}
+function saveCachedUsers(){try{localStorage.setItem(USERS_CACHE_KEY,JSON.stringify(USERS.map(u=>{const c={};Object.keys(u).forEach(k=>{const v=u[k];if(v===null||['string','number','boolean'].includes(typeof v)||(Array.isArray(v)&&v.every(x=>typeof x==='string')))c[k]=v});return c})))}catch(e){}}
+/* Instant paint: last known resellers from this device show right away while
+   the live listener connects; the first fresh snapshot replaces them. */
+function loadCachedUsers(){
+ if(USERS_LOADED)return;
+ try{const s=JSON.parse(localStorage.getItem('msr_admin_session')||'null');if(!s||s.role!=='admin')return;
+  const c=JSON.parse(localStorage.getItem(USERS_CACHE_KEY)||'null');
+  if(Array.isArray(c)){USERS=sortUsers(c);USERS_LOADED=true}}catch(e){}
+}
+function applyUsers(list){USERS=sortUsers(list);USERS_LOADED=true;USERS_STATE='ready';USERS_ERR='';USERS_RETRY=0;saveCachedUsers();usersPaint()}
+function scheduleUsersRetry(){
+ if(USERS_RETRY_TIMER||USERS_UNSUB)return;
+ const delay=Math.min(30000,1500*Math.pow(2,USERS_RETRY));USERS_RETRY++;
+ USERS_RETRY_TIMER=setTimeout(()=>{USERS_RETRY_TIMER=null;watchUsers(true)},delay);
+}
+function usersFailed(e){USERS_STATE='error';USERS_ERR=msrErr(e);usersPaint();scheduleUsersRetry()}
+function retryUsers(){USERS_RETRY=0;USERS_STATE='loading';USERS_ERR='';usersPaint();watchUsers(true)}
+async function msrLoadUsers(){
+ try{const snap=await msrDb.collection('msr_users').get();
+  applyUsers(snap.docs.map(d=>Object.assign({uid:d.id},d.data())));return USERS;
+ }catch(e){usersFailed(e);throw e}
+}
 /* Real-time resellers: admin list/address views update live from Firestore.
    Only the list containers repaint (paintAdminDynamic), so any open form or
-   edit modal the admin is typing in is never disturbed. */
-function watchUsers(){
- if(USERS_UNSUB||!msrDb)return;
+   edit modal the admin is typing in is never disturbed.
+   Loading bug fix (28 Dec 2026): pehle listener Firebase auth restore hone se
+   pehle start ho jata tha, permission-denied par khamoshi se mar jata tha aur
+   USERS_UNSUB set rehne ki wajah se kabhi dobara start nahi hota tha — list
+   hamesha "Loading resellers..." par atki rehti thi. Ab listener auth ke baad
+   hi start hota hai, error par flag clear ho kar backoff retry chalta hai,
+   aur screen par error + Retry button dikhta hai, endless loading nahi. */
+function watchUsers(force){
+ loadCachedUsers();
+ if(!msrDb||!msrAuth){USERS_STATE='error';USERS_ERR='Database is not connected. Please check your connection and try again.';usersPaint();return}
+ if(USERS_UNSUB&&!force)return;
+ if(force&&USERS_UNSUB){try{USERS_UNSUB()}catch(e){}USERS_UNSUB=null}
+ if(USERS_RETRY_TIMER){clearTimeout(USERS_RETRY_TIMER);USERS_RETRY_TIMER=null}
+ try{if(typeof session==='function'){const s=session();if(s&&s.role!=='admin')return}}catch(e){}
+ if(!msrAuth.currentUser){
+  if(USERS_WATCH_WAITING)return;
+  USERS_WATCH_WAITING=true;if(USERS_STATE!=='error')USERS_STATE='loading';usersPaint();
+  let done=false;
+  const finish=u=>{if(done)return;done=true;USERS_WATCH_WAITING=false;try{un()}catch(e){}
+   if(u){USERS_RETRY=0;watchUsers()}
+   else{USERS_STATE='error';USERS_ERR='Login session could not be restored. Please tap Retry, or logout and login again.';usersPaint();scheduleUsersRetry()}};
+  const un=msrAuth.onAuthStateChanged(u=>{if(u)finish(u)});
+  setTimeout(()=>finish(msrAuth.currentUser),6000);
+  return;
+ }
+ USERS_STATE='loading';
  USERS_UNSUB=msrDb.collection('msr_users').onSnapshot(snap=>{
-  USERS=snap.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>String(a.username).localeCompare(String(b.username)));
-  USERS_LOADED=true;
-  if(typeof paintAdminDynamic==='function')paintAdminDynamic();
- },()=>{});
+  applyUsers(snap.docs.map(d=>Object.assign({uid:d.id},d.data())));
+ },e=>{USERS_UNSUB=null;usersFailed(e)});
 }
 </script>
 <script>
@@ -178,8 +222,10 @@ function decPortfolioLine(country){
  if(arab.includes(country))return 'جميع مشاريع مواقعنا الإلكترونية موجودة في قائمة هذا البورتفوليو، يمكنكم الدخول ومشاهدتها: '+DEC_PORTFOLIO;
  return 'All our website projects are listed in this portfolio, you can go and see them: '+DEC_PORTFOLIO}
 function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
+const ROYAL_DEMO='https://zayhhfhhbhbhgbnhkk.github.io/royal-chicks-demo/';
+function royalFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;['pitch','link'].forEach(k=>{if(l[k])l[k]=l[k].replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/(charsi-shinwari-demo|pizza-viza-hut-demo|foodys-demo|dash-diner-demo)\/?/g,ROYAL_DEMO).replace(/charsi-shinwari-demo|pizza-viza-hut-demo/g,'royal-chicks-demo')});if(l.pitch&&!l.pitch.includes(ROYAL_DEMO))l.pitch=l.pitch.replace(/\s+$/,'')+' Ek professional restaurant website ki misaal dekh lein: '+ROYAL_DEMO});return d}
 function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'r2').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----
@@ -192,10 +238,19 @@ function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[s
    dusre ko "already taken" milta hai. Lead data file mein rehti hai,
    sirf sab resellers ke saamne se permanent hide ho jati hai. */
 let CLAIMED=new Set(),CLAIMED_BY_SEC={},MY_CLAIMS=[],CLAIMS_STATE='idle',CLAIMS_ERR='',CLAIM_UNSUB=[],HISTORY_STATE='idle';
+let CLAIMS_RETRY=0,CLAIMS_RETRY_TIMER=null;
 let PENDING=[],QUEUE_RUNNING=false,QUEUE_TIMER=null;
 function availCount(sec){return Math.max(0,(COUNTS[sec]||0)-(CLAIMED_BY_SEC[sec]||0))}
 function fmtDate(ts){try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);if(isNaN(d))return '';return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
-function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR='';HISTORY_STATE='idle'}
+function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR='';HISTORY_STATE='idle';CLAIMS_RETRY=0;if(CLAIMS_RETRY_TIMER){clearTimeout(CLAIMS_RETRY_TIMER);CLAIMS_RETRY_TIMER=null}}
+/* Listener error par purane (mare hue) listeners saaf karke backoff se dobara
+   koshish — warna error ke baad claims/history hamesha ke liye ruk jate thay. */
+function scheduleClaimsRetry(){
+ if(CLAIMS_RETRY_TIMER)return;
+ const delay=Math.min(30000,1500*Math.pow(2,CLAIMS_RETRY));CLAIMS_RETRY++;
+ CLAIMS_RETRY_TIMER=setTimeout(()=>{CLAIMS_RETRY_TIMER=null;const s=session();if(!s||s.role!=='user')return;
+  CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMS_STATE='idle';HISTORY_STATE='idle';ensureClaims()},delay);
+}
 function waitAuthUser(){return new Promise(res=>{if(!msrAuth)return res(null);if(msrAuth.currentUser)return res(msrAuth.currentUser);
  const t=setTimeout(()=>res(msrAuth.currentUser),4000);const un=msrAuth.onAuthStateChanged(u=>{if(u){clearTimeout(t);un();res(u)}})})}
 function updateAvailDOM(){document.querySelectorAll('[data-avail]').forEach(el=>{el.textContent=availCount(el.getAttribute('data-avail')).toLocaleString()});
@@ -223,7 +278,7 @@ function ensureClaims(){
  PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}
   if(!MY_CLAIMS.some(c=>c.id===p.id))MY_CLAIMS.unshift(Object.assign({id:p.id,section:p.sec,claimedAt:p.at},p.lead))});
  waitAuthUser().then(u=>{
-  if(!u||u.uid!==s.uid){CLAIMS_STATE='error';CLAIMS_ERR='Please login again to open your leads.';return}
+  if(!u||u.uid!==s.uid){CLAIMS_STATE='error';CLAIMS_ERR='Please login again to open your leads.';scheduleClaimsRetry();return}
   let first=true;
   CLAIM_UNSUB.push(msrDb.collection('msr_claimed').onSnapshot(snap=>{
    if(first){first=false;CLAIMED=new Set();CLAIMED_BY_SEC={};
@@ -239,7 +294,7 @@ function ensureClaims(){
      if(ch.type==='removed'&&CLAIMED.has(ch.doc.id)&&!PENDING.some(p=>p.id===ch.doc.id)){CLAIMED.delete(ch.doc.id);CLAIMED_BY_SEC[sec]=Math.max(0,(CLAIMED_BY_SEC[sec]||1)-1)}
     });updateAvailDOM();
    }
-  },e=>{CLAIMS_STATE='error';CLAIMS_ERR='Lead protection could not load. Please check your connection and try again.'}));
+  },e=>{CLAIMS_STATE='error';CLAIMS_ERR='Lead protection could not load. Please check your connection and try again.';scheduleClaimsRetry()}));
   CLAIM_UNSUB.push(msrDb.collection('msr_claims').where('resellerUid','==',s.uid).onSnapshot(snap=>{
    const fromDb=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
    const pend=PENDING.filter(p=>p.uid===s.uid&&!fromDb.some(c=>c.id===p.id))
@@ -248,7 +303,7 @@ function ensureClaims(){
      .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():(a.claimedAt||0),tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():(b.claimedAt||0);return tb-ta});
    HISTORY_STATE='ready';saveCachedHistory(s.uid);updateAvailDOM();
    if(params().view==='history'||params().view==='adminhistory')paintHistory();
-  },e=>{HISTORY_STATE='error'}));
+  },e=>{HISTORY_STATE='error';scheduleClaimsRetry()}));
   processQueue();
  });
 }
@@ -547,19 +602,40 @@ function historyHTML(){
 
 /* ---- Admin claim / history view ---- */
 let ALL_CLAIMS=[],ALL_CLAIMS_STATE='idle',ALL_CLAIMS_UNSUB=null,ALL_CLAIMS_SIG='',ADMIN_UID='';
+let ALL_CLAIMS_RETRY=0,ALL_CLAIMS_RETRY_TIMER=null,ALL_CLAIMS_WAITING=false;
 /* Blink fix: pehle har Firestore snapshot par poora page render(true) hota tha,
    jis se animations dobara chalti theen aur panel bar bar blink karta tha.
    Ab sirf badle hue hisse (counts / users list / taken list) update hote hain,
    form aur scroll ko haath nahi lagta, aur same data par kuch nahi hota. */
-function loadAllClaims(){
- if(ALL_CLAIMS_STATE==='ready'||ALL_CLAIMS_STATE==='loading')return;
+function scheduleAllClaimsRetry(){
+ if(ALL_CLAIMS_RETRY_TIMER||ALL_CLAIMS_UNSUB)return;
+ const delay=Math.min(30000,1500*Math.pow(2,ALL_CLAIMS_RETRY));ALL_CLAIMS_RETRY++;
+ ALL_CLAIMS_RETRY_TIMER=setTimeout(()=>{ALL_CLAIMS_RETRY_TIMER=null;const s=session();if(s&&s.role==='admin')loadAllClaims(true)},delay);
+}
+function retryAllClaims(){ALL_CLAIMS_RETRY=0;ALL_CLAIMS_STATE='idle';paintAdminDynamic();loadAllClaims(true)}
+function loadAllClaims(force){
+ if(!msrDb||!msrAuth)return;
+ if((ALL_CLAIMS_STATE==='ready'||ALL_CLAIMS_STATE==='loading')&&!force)return;
+ if(force&&ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}
+ if(ALL_CLAIMS_RETRY_TIMER){clearTimeout(ALL_CLAIMS_RETRY_TIMER);ALL_CLAIMS_RETRY_TIMER=null}
+ if(!msrAuth.currentUser){
+  if(ALL_CLAIMS_WAITING)return;
+  ALL_CLAIMS_WAITING=true;ALL_CLAIMS_STATE='loading';
+  let done=false;
+  const finish=u=>{if(done)return;done=true;ALL_CLAIMS_WAITING=false;try{un()}catch(e){}
+   if(u){ALL_CLAIMS_RETRY=0;ALL_CLAIMS_STATE='idle';loadAllClaims()}
+   else{ALL_CLAIMS_STATE='error';paintAdminDynamic();scheduleAllClaimsRetry()}};
+  const un=msrAuth.onAuthStateChanged(u=>{if(u)finish(u)});
+  setTimeout(()=>finish(msrAuth.currentUser),6000);
+  return;
+ }
  ALL_CLAIMS_STATE='loading';
  ALL_CLAIMS_UNSUB=msrDb.collection('msr_claims').onSnapshot(snap=>{
   const list=snap.docs.map(d=>Object.assign({id:d.id},d.data()))
     .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():0,tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():0;return tb-ta});
   const sig=list.map(c=>c.id+'|'+(c.claimedAt&&c.claimedAt.toMillis?c.claimedAt.toMillis():'')).join(',');
   const first=ALL_CLAIMS_STATE!=='ready';
-  ALL_CLAIMS=list;ALL_CLAIMS_STATE='ready';
+  ALL_CLAIMS=list;ALL_CLAIMS_STATE='ready';ALL_CLAIMS_RETRY=0;
   CLAIMED=new Set(ALL_CLAIMS.map(c=>c.id));CLAIMED_BY_SEC={};
   ALL_CLAIMS.forEach(c=>{CLAIMED_BY_SEC[c.section]=(CLAIMED_BY_SEC[c.section]||0)+1});
   PENDING.forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}});
@@ -571,7 +647,7 @@ function loadAllClaims(){
   if(v==='adminleads'&&first)render(true);
   else if(v==='adminleads')document.querySelectorAll('[data-leadid]').forEach(el=>{if(CLAIMED.has(el.getAttribute('data-leadid')))el.remove()});
   if(v==='adminhistory')paintHistory();
- },e=>{if(ALL_CLAIMS_STATE!=='error'){ALL_CLAIMS_STATE='error';paintAdminDynamic()}});
+ },e=>{ALL_CLAIMS_UNSUB=null;ALL_CLAIMS_STATE='error';paintAdminDynamic();scheduleAllClaimsRetry()});
 }
 function syncAdminHistory(){
  const uid=ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');
@@ -587,13 +663,13 @@ function paintAdminDynamic(){
  const set=(id,html)=>{const el=document.getElementById(id);if(el&&el.innerHTML!==html)el.innerHTML=html};
  set('admTaken',ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...');
  set('admAvail',ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...');
- set('admUsersCount',USERS_LOADED?String(users().length):'...');
+ set('admUsersCount',USERS_LOADED?String(users().length):(USERS_STATE==='error'?'!':'...'));
  set('admUsers',usersListHTML());
  set('admTakenCount',ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...');
  set('admTakenList',takenListHTML());
- set('resUsersCount',USERS_LOADED?String(users().length):'...');
+ set('resUsersCount',USERS_LOADED?String(users().length):(USERS_STATE==='error'?'!':'...'));
  set('resUsers',usersListHTML());
- set('addrCount',USERS_LOADED?String(users().length):'...');
+ set('addrCount',USERS_LOADED?String(users().length):(USERS_STATE==='error'?'!':'...'));
  set('addrList',addressListHTML());
  const hist=document.getElementById('admHistList');
  if(hist&&params().hist)hist.innerHTML=adminHistListHTML(params().hist);
@@ -771,7 +847,7 @@ function navHTML(){
  document.getElementById('nav').innerHTML=h;
  document.getElementById('who').textContent=s?s.name:'';
 }
-async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';ALL_CLAIMS_SIG='';ADMIN_UID='';if(USERS_UNSUB){try{USERS_UNSUB()}catch(e){}USERS_UNSUB=null}if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
+async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;USERS_STATE='idle';USERS_ERR='';USERS_RETRY=0;USERS_WATCH_WAITING=false;if(USERS_RETRY_TIMER){clearTimeout(USERS_RETRY_TIMER);USERS_RETRY_TIMER=null}try{localStorage.removeItem(USERS_CACHE_KEY)}catch(e){}claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';ALL_CLAIMS_SIG='';ALL_CLAIMS_RETRY=0;ALL_CLAIMS_WAITING=false;if(ALL_CLAIMS_RETRY_TIMER){clearTimeout(ALL_CLAIMS_RETRY_TIMER);ALL_CLAIMS_RETRY_TIMER=null}ADMIN_UID='';if(USERS_UNSUB){try{USERS_UNSUB()}catch(e){}USERS_UNSUB=null}if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
 function openModal(html){document.getElementById('sheet').innerHTML=html;document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -831,11 +907,13 @@ function aboutHTML(){
 function sectionChecksHTML(prefix,selected){
  return Object.entries(SECTIONS).map(([k,v])=>'<label class="check'+(selected.includes(k)?' on':'')+'"><input type="checkbox" value="'+k+'" '+(selected.includes(k)?'checked ':'')+'onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:#e8efff;display:grid;place-items:center"><span style="width:24px;height:24px;display:block;color:var(--blue)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">'+ICONS[v.icon]+'</svg></span></span><span><b>'+v.name+'</b><br><small style="color:var(--mut)">'+availCount(k).toLocaleString()+' available of '+(COUNTS[k]||0).toLocaleString()+' leads</small></span></label>').join('');
 }
+function usersErrorHTML(){return '<p style="color:#b91c1c;font-weight:700">Resellers could not load. '+esc(USERS_ERR||'Please check your connection and try again.')+'</p><p style="margin:0 0 14px"><button class="btn primary" onclick="retryUsers()">Retry</button></p>'}
 function usersListHTML(){
  const us=users();
- if(!USERS_LOADED)return '<p style="color:var(--mut)">Loading resellers...</p>';
- if(!us.length)return '<p style="color:var(--mut)">No resellers yet. Add the first reseller above.</p>';
- return us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')+'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small>'+(u.address?'<br><small style="color:var(--mut)">Address: '+esc(u.address)+'</small>':'')+'<br>'
+ const err=USERS_STATE==='error'?usersErrorHTML():'';
+ if(!USERS_LOADED)return err||'<p style="color:var(--mut)">Loading resellers...</p>';
+ if(!us.length)return err+'<p style="color:var(--mut)">No resellers yet. Add the first reseller above.</p>';
+ return err+us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')+'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small>'+(u.address?'<br><small style="color:var(--mut)">Address: '+esc(u.address)+'</small>':'')+'<br>'
    +((u.sections&&u.sections.length)?u.sections.map(k=>SECTIONS[k]?'<span class="tag">'+SECTIONS[k].name+'</span>':'').join(' '):'<span class="tag" style="background:#fff4d6;color:#92600a">No lead sections</span>')+'</div>'
    +'<button class="btn primary" onclick="openEditUser('+i+')">Edit</button>'
    +'<button class="btn wa" onclick="sendDetails('+i+')">'+icon('send').replace('<svg','<svg width="18" height="18" style="stroke:#fff;fill:none;stroke-width:2"')+' Send on WhatsApp</button>'
@@ -844,7 +922,7 @@ function usersListHTML(){
    +'<button class="btn danger" onclick="delUser('+i+')">Delete</button></div>').join('');
 }
 function takenListHTML(){
- if(ALL_CLAIMS_STATE==='error')return '<p style="color:#b91c1c;font-weight:700">Taken leads could not load. The database rules for msr_claims / msr_claimed may not be published yet.</p>';
+ if(ALL_CLAIMS_STATE==='error')return '<p style="color:#b91c1c;font-weight:700">Taken leads could not load. Please check your connection and tap Retry.</p><p style="margin:0 0 14px"><button class="btn primary" onclick="retryAllClaims()">Retry</button></p>';
  if(ALL_CLAIMS_STATE!=='ready')return '<p style="color:var(--mut)">Loading taken leads...</p>';
  if(!ALL_CLAIMS.length)return '<p style="color:var(--mut)">No leads taken yet. When a reseller messages a lead, it will appear here.</p>';
  const shown=window._takenShown||30;
@@ -892,9 +970,10 @@ function resellersHTML(){
 }
 function addressListHTML(){
  const us=users();
- if(!USERS_LOADED)return '<p style="color:var(--mut)">Loading resellers...</p>';
- if(!us.length)return '<p style="color:var(--mut)">No resellers yet. Add the first reseller from the Resellers page.</p>';
- return us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:200px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')
+ const err=USERS_STATE==='error'?usersErrorHTML():'';
+ if(!USERS_LOADED)return err||'<p style="color:var(--mut)">Loading resellers...</p>';
+ if(!us.length)return err+'<p style="color:var(--mut)">No resellers yet. Add the first reseller from the Resellers page.</p>';
+ return err+us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:200px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')
   +'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp||'—')+'</small>'
   +'<br><small style="color:var(--mut)">Address: '+(u.address?esc(u.address):'<i>No address saved yet.</i>')+'</small></div>'
   +'<button class="btn primary" onclick="openEditAddress('+i+')">'+icon('pin').replace('<svg','<svg width="18" height="18" style="stroke:#fff;fill:none;stroke-width:2"')+' Edit Address</button></div>').join('');
@@ -1166,10 +1245,10 @@ function render(keep){
   loadAllClaims();syncAdminHistory();watchUsers();
   if(p.view==='adminleads'){app.innerHTML=leadsHTML(p);paintCards();return}
   if(p.view==='adminhistory'){app.innerHTML=historyHTML();return}
-  if(p.view==='resellers'){app.innerHTML=resellersHTML();if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser)msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{});return}
-  if(p.view==='address'){app.innerHTML=addressHTML();if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser)msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{});return}
+  if(p.view==='resellers'){app.innerHTML=resellersHTML();paintAdminDynamic();return}
+  if(p.view==='address'){app.innerHTML=addressHTML();paintAdminDynamic();return}
   app.innerHTML=p.hist?adminHistoryHTML(p.hist):adminHTML();
-  if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser){msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{})}
+  paintAdminDynamic();
   return;
  }
  if(p.view==='leads'||p.view==='history'){
@@ -1180,6 +1259,7 @@ function render(keep){
 }
 window.addEventListener('hashchange',()=>render());
 if(location.pathname.endsWith('ms-8f3k9q2x7p.html')&&!location.hash)location.hash='view=admin';
-if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'){ADMIN_UID=u.uid;syncAdminHistory();if(!USERS_LOADED)msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{})}});
+if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'){ADMIN_UID=u.uid;syncAdminHistory();watchUsers();loadAllClaims();paintAdminDynamic()}});
+window.addEventListener('online',()=>{const s=session();if(s&&s.role==='admin'){if(USERS_STATE==='error')retryUsers();if(ALL_CLAIMS_STATE==='error')retryAllClaims()}});
 render();
 </script></body></html>

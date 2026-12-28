@@ -148,9 +148,6 @@ function msrErr(e){const c=(e&&e.code)||'';
  if(c.includes('weak-password'))return 'Password must be at least 6 characters long.';
  if(c.includes('network'))return 'Network problem. Please check your connection and try again.';
  return 'Something went wrong. Please try again.'}
-async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get();
- USERS=snap.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>String(a.username).localeCompare(String(b.username)));
- USERS_LOADED=true;return USERS}
 </script>
 <script>
 const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 14379, "fsd": 7559, "sgr": 1002, "smg": 79, "dec": 1101, "hot": 2635, "pks": 1772, "eml": 5217, "t1": 3583, "t2": 15840, "t3": 17956, "t4": 4331};const LEADS={};const LEADS_LOADING={};
@@ -166,8 +163,10 @@ function decPortfolioLine(country){
  if(arab.includes(country))return 'جميع مشاريع مواقعنا الإلكترونية موجودة في قائمة هذا البورتفوليو، يمكنكم الدخول ومشاهدتها: '+DEC_PORTFOLIO;
  return 'All our website projects are listed in this portfolio, you can go and see them: '+DEC_PORTFOLIO}
 function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
+const ROYAL_DEMO='https://zayhhfhhbhbhgbnhkk.github.io/royal-chicks-demo/';
+function royalFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;['pitch','link'].forEach(k=>{if(l[k])l[k]=l[k].replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/(charsi-shinwari-demo|pizza-viza-hut-demo|foodys-demo|dash-diner-demo)\/?/g,ROYAL_DEMO).replace(/charsi-shinwari-demo|pizza-viza-hut-demo/g,'royal-chicks-demo')});if(l.pitch&&!l.pitch.includes(ROYAL_DEMO))l.pitch=l.pitch.replace(/\s+$/,'')+' Ek professional restaurant website ki misaal dekh lein: '+ROYAL_DEMO});return d}
 function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'r2').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----
@@ -180,10 +179,19 @@ function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[s
    dusre ko "already taken" milta hai. Lead data file mein rehti hai,
    sirf sab resellers ke saamne se permanent hide ho jati hai. */
 let CLAIMED=new Set(),CLAIMED_BY_SEC={},MY_CLAIMS=[],CLAIMS_STATE='idle',CLAIMS_ERR='',CLAIM_UNSUB=[],HISTORY_STATE='idle';
+let CLAIMS_RETRY=0,CLAIMS_RETRY_TIMER=null;
 let PENDING=[],QUEUE_RUNNING=false,QUEUE_TIMER=null;
 function availCount(sec){return Math.max(0,(COUNTS[sec]||0)-(CLAIMED_BY_SEC[sec]||0))}
 function fmtDate(ts){try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);if(isNaN(d))return '';return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
-function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR='';HISTORY_STATE='idle'}
+function claimsReset(){CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMED=new Set();CLAIMED_BY_SEC={};MY_CLAIMS=[];CLAIMS_STATE='idle';CLAIMS_ERR='';HISTORY_STATE='idle';CLAIMS_RETRY=0;if(CLAIMS_RETRY_TIMER){clearTimeout(CLAIMS_RETRY_TIMER);CLAIMS_RETRY_TIMER=null}if(PERM_UNSUB){try{PERM_UNSUB()}catch(e){}PERM_UNSUB=null}PERM_WATCHED=false;PERM_RETRY=0;if(PERM_RETRY_TIMER){clearTimeout(PERM_RETRY_TIMER);PERM_RETRY_TIMER=null}}
+/* Listener error par purane (mare hue) listeners saaf karke backoff se dobara
+   koshish — warna error ke baad claims/history hamesha ke liye ruk jate thay. */
+function scheduleClaimsRetry(){
+ if(CLAIMS_RETRY_TIMER)return;
+ const delay=Math.min(30000,1500*Math.pow(2,CLAIMS_RETRY));CLAIMS_RETRY++;
+ CLAIMS_RETRY_TIMER=setTimeout(()=>{CLAIMS_RETRY_TIMER=null;const s=session();if(!s||s.role!=='user')return;
+  CLAIM_UNSUB.forEach(u=>{try{u()}catch(e){}});CLAIM_UNSUB=[];CLAIMS_STATE='idle';HISTORY_STATE='idle';ensureClaims()},delay);
+}
 function waitAuthUser(){return new Promise(res=>{if(!msrAuth)return res(null);if(msrAuth.currentUser)return res(msrAuth.currentUser);
  const t=setTimeout(()=>res(msrAuth.currentUser),4000);const un=msrAuth.onAuthStateChanged(u=>{if(u){clearTimeout(t);un();res(u)}})})}
 function updateAvailDOM(){document.querySelectorAll('[data-avail]').forEach(el=>{el.textContent=availCount(el.getAttribute('data-avail')).toLocaleString()});
@@ -201,12 +209,25 @@ loadPending();
 function seedPending(){const s=session();PENDING.forEach(p=>{if(s&&s.uid&&p.uid!==s.uid)return;
  if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}})}
 seedPending();
-let PERM_WATCHED=false;
+let PERM_WATCHED=false,PERM_UNSUB=null,PERM_RETRY=0,PERM_RETRY_TIMER=null;
+function schedulePermRetry(){
+ if(PERM_RETRY_TIMER)return;
+ const delay=Math.min(30000,1500*Math.pow(2,PERM_RETRY));PERM_RETRY++;
+ PERM_RETRY_TIMER=setTimeout(()=>{PERM_RETRY_TIMER=null;watchMyPermissions()},delay);
+}
+/* Loading bug fix (28 Dec 2026): ye listener auth restore hone se pehle start
+   ho kar permission-denied par mar jata tha aur PERM_WATCHED set rehne se
+   kabhi dobara start nahi hota tha. Ab auth ke baad start hota hai aur
+   error par flag clear ho kar backoff retry chalta hai. */
 function watchMyPermissions(){
  if(PERM_WATCHED||!msrDb)return;
  const s=session();if(!s||s.role!=='user'||!s.uid)return;
  PERM_WATCHED=true;
- msrDb.collection('msr_users').doc(s.uid).onSnapshot(doc=>{
+ waitAuthUser().then(u=>{
+  const cur0=session();
+  if(!u||u.uid!==s.uid||!cur0||cur0.role!=='user'||cur0.uid!==s.uid){PERM_WATCHED=false;schedulePermRetry();return}
+  PERM_UNSUB=msrDb.collection('msr_users').doc(s.uid).onSnapshot(doc=>{
+  PERM_RETRY=0;
   const cur=session();if(!cur||cur.role!=='user'||cur.uid!==s.uid)return;
   if(!doc.exists||doc.data().active===false){toast('This account is not active. Please contact Musa Store.');logout();return}
   const secs=doc.data().sections||[];
@@ -215,7 +236,8 @@ function watchMyPermissions(){
    toast('Your lead sections have been updated.');
    const v=params().view;if(v==='leads'||v==='history')render(true);
   }
- },()=>{});
+ },e=>{PERM_WATCHED=false;PERM_UNSUB=null;schedulePermRetry()});
+ });
 }
 function ensureClaims(){
  watchMyPermissions();
@@ -226,7 +248,7 @@ function ensureClaims(){
  PENDING.filter(p=>p.uid===s.uid).forEach(p=>{if(!CLAIMED.has(p.id)){CLAIMED.add(p.id);CLAIMED_BY_SEC[p.sec]=(CLAIMED_BY_SEC[p.sec]||0)+1}
   if(!MY_CLAIMS.some(c=>c.id===p.id))MY_CLAIMS.unshift(Object.assign({id:p.id,section:p.sec,claimedAt:p.at},p.lead))});
  waitAuthUser().then(u=>{
-  if(!u||u.uid!==s.uid){CLAIMS_STATE='error';CLAIMS_ERR='Please login again to open your leads.';return}
+  if(!u||u.uid!==s.uid){CLAIMS_STATE='error';CLAIMS_ERR='Please login again to open your leads.';scheduleClaimsRetry();return}
   let first=true;
   CLAIM_UNSUB.push(msrDb.collection('msr_claimed').onSnapshot(snap=>{
    if(first){first=false;CLAIMED=new Set();CLAIMED_BY_SEC={};
@@ -242,7 +264,7 @@ function ensureClaims(){
      if(ch.type==='removed'&&CLAIMED.has(ch.doc.id)&&!PENDING.some(p=>p.id===ch.doc.id)){CLAIMED.delete(ch.doc.id);CLAIMED_BY_SEC[sec]=Math.max(0,(CLAIMED_BY_SEC[sec]||1)-1)}
     });updateAvailDOM();
    }
-  },e=>{CLAIMS_STATE='error';CLAIMS_ERR='Lead protection could not load. Please check your connection and try again.'}));
+  },e=>{CLAIMS_STATE='error';CLAIMS_ERR='Lead protection could not load. Please check your connection and try again.';scheduleClaimsRetry()}));
   CLAIM_UNSUB.push(msrDb.collection('msr_claims').where('resellerUid','==',s.uid).onSnapshot(snap=>{
    const fromDb=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
    const pend=PENDING.filter(p=>p.uid===s.uid&&!fromDb.some(c=>c.id===p.id))
@@ -251,7 +273,7 @@ function ensureClaims(){
      .sort((a,b)=>{const ta=a.claimedAt&&a.claimedAt.toMillis?a.claimedAt.toMillis():(a.claimedAt||0),tb=b.claimedAt&&b.claimedAt.toMillis?b.claimedAt.toMillis():(b.claimedAt||0);return tb-ta});
    HISTORY_STATE='ready';saveCachedHistory(s.uid);updateAvailDOM();
    if(params().view==='history')paintHistory();
-  },e=>{HISTORY_STATE='error'}));
+  },e=>{HISTORY_STATE='error';scheduleClaimsRetry()}));
   processQueue();
  });
 }

@@ -37,10 +37,11 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-
 .burger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
 .burger.open span:nth-child(3){transform:translateY(-7.7px) rotate(-45deg)}
 .drawer{max-height:0;overflow:hidden;transition:max-height .25s ease,opacity .2s;opacity:0;background:#fff;border-bottom:1px solid var(--line)}
-.drawer.open{max-height:640px;opacity:1}
+.drawer.open{max-height:760px;opacity:1}
 .drawer nav{max-width:980px;margin:auto;padding:10px 16px 16px;display:grid;gap:8px}
-.drawer a,.drawer button{padding:14px 16px;border-radius:14px;background:#f4f7ff;font-weight:700;text-align:left;border:0;font-size:15px;transform:translateX(-12px);opacity:0;transition:.2s}
+.drawer a,.drawer button{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:#f4f7ff;font-weight:700;text-align:left;border:0;font-size:15px;transform:translateX(-12px);opacity:0;transition:.2s}
 .drawer.open a,.drawer.open button{transform:none;opacity:1}
+.drawer svg{width:20px;height:20px;flex:0 0 20px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .drawer.open nav>*:nth-child(2){transition-delay:.02s}.drawer.open nav>*:nth-child(3){transition-delay:.04s}.drawer.open nav>*:nth-child(4){transition-delay:.06s}
 main{max-width:980px;margin:auto;padding:18px 16px 90px;position:relative}
 .orb{display:none}
@@ -59,8 +60,8 @@ h1 .grad{background:linear-gradient(90deg,var(--blue),var(--blue2));-webkit-back
 .tile .count{float:right;background:var(--blue);color:#fff;font-weight:900;border-radius:999px;padding:5px 12px;font-size:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 12px 34px rgba(7,20,46,.07);margin-top:16px}
 label{font-weight:800;font-size:14px;display:block;margin:14px 0 6px}
-input,select{width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;background:#fbfcff;transition:border .2s,box-shadow .2s}
-input:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(11,92,255,.15)}
+input,select,textarea{width:100%;padding:14px 16px;font-family:inherit;resize:vertical;border:1.5px solid var(--line);border-radius:14px;font-size:16px;background:#fbfcff;transition:border .2s,box-shadow .2s}
+input:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(11,92,255,.15)}
 .checks{display:grid;gap:10px;margin-top:8px}
 .check{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;transition:.25s;background:#fbfcff}
 .check:hover{transform:translateX(4px)}
@@ -138,7 +139,7 @@ footer{text-align:center;color:var(--mut);padding:26px;font-size:14px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 const MSR_FIREBASE_CONFIG={apiKey:"AIzaSyCPQczy7UOuJOwd7MuMsgM8lELoS6VjPtE",authDomain:"musa-whatsapp-bot.firebaseapp.com",projectId:"musa-whatsapp-bot",storageBucket:"musa-whatsapp-bot.firebasestorage.app",messagingSenderId:"128619669418",appId:"1:128619669418:web:9fd8faddbe20da42422dd3"};
-let msrApp=null,msrAuth=null,msrDb=null,USERS=[],USERS_LOADED=false,CREATED_PW={};
+let msrApp=null,msrAuth=null,msrDb=null,USERS=[],USERS_LOADED=false,CREATED_PW={},USERS_UNSUB=null;
 try{msrApp=firebase.initializeApp(MSR_FIREBASE_CONFIG);msrAuth=firebase.auth();msrDb=firebase.firestore();}catch(e){console.warn('Database init failed',e)}
 function msrEmail(u){return u.trim().toLowerCase()+'@musastorereseller.local'}
 function msrErr(e){const c=(e&&e.code)||'';
@@ -151,9 +152,20 @@ function msrErr(e){const c=(e&&e.code)||'';
 async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get();
  USERS=snap.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>String(a.username).localeCompare(String(b.username)));
  USERS_LOADED=true;return USERS}
+/* Real-time resellers: admin list/address views update live from Firestore.
+   Only the list containers repaint (paintAdminDynamic), so any open form or
+   edit modal the admin is typing in is never disturbed. */
+function watchUsers(){
+ if(USERS_UNSUB||!msrDb)return;
+ USERS_UNSUB=msrDb.collection('msr_users').onSnapshot(snap=>{
+  USERS=snap.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>String(a.username).localeCompare(String(b.username)));
+  USERS_LOADED=true;
+  if(typeof paintAdminDynamic==='function')paintAdminDynamic();
+ },()=>{});
+}
 </script>
 <script>
-const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 14349, "fsd": 7546, "sgr": 995, "smg": 79, "dec": 1065, "hot": 2540, "pks": 1526, "t1": 3058, "t2": 10963, "t3": 17889, "t4": 4326, "eml": 170};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 14361, "fsd": 7554, "sgr": 1000, "smg": 79, "dec": 1077, "hot": 2562, "pks": 1537, "t1": 3315, "t2": 15768, "t3": 16901, "t4": 2835, "eml": 5217};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -579,6 +591,10 @@ function paintAdminDynamic(){
  set('admUsers',usersListHTML());
  set('admTakenCount',ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...');
  set('admTakenList',takenListHTML());
+ set('resUsersCount',USERS_LOADED?String(users().length):'...');
+ set('resUsers',usersListHTML());
+ set('addrCount',USERS_LOADED?String(users().length):'...');
+ set('addrList',addressListHTML());
  const hist=document.getElementById('admHistList');
  if(hist&&params().hist)hist.innerHTML=adminHistListHTML(params().hist);
  const hn=document.getElementById('admHistCount');
@@ -744,16 +760,18 @@ burger.onclick=()=>{burger.classList.toggle('open');drawer.classList.toggle('ope
 function navHTML(){
  const s=session();let h='<a href="./">User Panel</a><a href="#" data-go>About</a>';
  if(s&&s.role==='user')h+='<a href="#view=leads" data-go>My Leads</a><a href="#view=history" data-go>My History</a>';
- if(s&&s.role==='admin')h+='<div style="font-size:12px;font-weight:900;letter-spacing:.12em;color:var(--mut);padding:10px 16px 2px">ADMIN LEADS — ALL SECTIONS</div>'
-  +'<a href="#view=admin" data-go>Admin Panel</a>'
-  +'<a href="#view=adminleads" data-go>All Leads</a>'
-  +'<a href="#view=adminhistory" data-go>My History</a>';
+ if(s&&s.role==='admin')h+='<div style="font-size:12px;font-weight:900;letter-spacing:.12em;color:var(--mut);padding:10px 16px 2px">ADMIN</div>'
+  +'<a href="#view=admin" data-go>'+icon('shield')+'Admin Panel</a>'
+  +'<a href="#view=resellers" data-go>'+icon('users')+'Resellers</a>'
+  +'<a href="#view=address" data-go>'+icon('pin')+'Address</a>'
+  +'<a href="#view=adminleads" data-go>'+icon('globe')+'All Leads</a>'
+  +'<a href="#view=adminhistory" data-go>'+icon('msg')+'My History</a>';
  if(s)h+='<button onclick="logout()">Logout ('+esc(s.name)+')</button>';
  else h+='<button onclick="openLogin()">Reseller Login</button><button onclick="openAdminLogin()">Admin Login</button>';
  document.getElementById('nav').innerHTML=h;
  document.getElementById('who').textContent=s?s.name:'';
 }
-async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';ALL_CLAIMS_SIG='';ADMIN_UID='';if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
+async function logout(){try{if(msrAuth)await msrAuth.signOut()}catch(e){}setSession(null);USERS=[];USERS_LOADED=false;claimsReset();ALL_CLAIMS=[];ALL_CLAIMS_STATE='idle';ALL_CLAIMS_SIG='';ADMIN_UID='';if(USERS_UNSUB){try{USERS_UNSUB()}catch(e){}USERS_UNSUB=null}if(ALL_CLAIMS_UNSUB){try{ALL_CLAIMS_UNSUB()}catch(e){}ALL_CLAIMS_UNSUB=null}closeDrawer();toast('Logged out. See you soon.');go('#')}
 function openModal(html){document.getElementById('sheet').innerHTML=html;document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -791,7 +809,7 @@ async function doAdminLogin(){
  if(!msrAuth)return fail('Database is not connected. Please check your connection and try again.');
  try{
   const cred=await msrAuth.signInWithEmailAndPassword('admin@musastorereseller.local','MSR-Admin-'+pin+'-ZaibReseller2026!');ADMIN_UID=cred.user.uid;
-  await msrLoadUsers();
+  await msrLoadUsers();watchUsers();
   setSession({role:'admin',name:'Admin',uid:ADMIN_UID});loadAllClaims();closeModal();toast('Welcome, Admin');go('#view=admin');
  }catch(err){fail(msrErr(err))}
 }
@@ -817,7 +835,7 @@ function usersListHTML(){
  const us=users();
  if(!USERS_LOADED)return '<p style="color:var(--mut)">Loading resellers...</p>';
  if(!us.length)return '<p style="color:var(--mut)">No resellers yet. Add the first reseller above.</p>';
- return us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')+'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small><br>'
+ return us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:180px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')+'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp)+'</small>'+(u.address?'<br><small style="color:var(--mut)">Address: '+esc(u.address)+'</small>':'')+'<br>'
    +((u.sections&&u.sections.length)?u.sections.map(k=>SECTIONS[k]?'<span class="tag">'+SECTIONS[k].name+'</span>':'').join(' '):'<span class="tag" style="background:#fff4d6;color:#92600a">No lead sections</span>')+'</div>'
    +'<button class="btn primary" onclick="openEditUser('+i+')">Edit</button>'
    +'<button class="btn wa" onclick="sendDetails('+i+')">'+icon('send').replace('<svg','<svg width="18" height="18" style="stroke:#fff;fill:none;stroke-width:2"')+' Send on WhatsApp</button>'
@@ -849,12 +867,7 @@ function adminHTML(){
  return '<div><h1 style="font-size:34px">Admin Panel</h1><p class="lead" style="margin:0">Create reseller accounts, edit their lead permissions, and take leads yourself from every section. Total real leads: <b>'+total.toLocaleString()+'</b> · Taken: <b id="admTaken">'+(ALL_CLAIMS_STATE==='ready'?ALL_CLAIMS.length.toLocaleString():'...')+'</b> · Still available: <b id="admAvail">'+(ALL_CLAIMS_STATE==='ready'?(total-ALL_CLAIMS.length).toLocaleString():'...')+'</b></p>'
  +'<p style="margin:16px 0 0;display:flex;gap:9px;flex-wrap:wrap"><button class="btn primary" onclick="go(\'#view=adminleads\')">All Leads — Take Leads Yourself</button><button class="btn" onclick="go(\'#view=adminhistory\')">My History</button><a class="btn ghost" href="./">Open User Panel</a></p></div>'
  +targetsGridHTML('adminleads')+'<div class="grid">'+Object.keys(SECTIONS).filter(k=>!isTarget(k)).map(k=>'<button class="tile" onclick="go(\'#view=adminleads&sec='+k+'\')"><span class="count" data-avail="'+k+'">'+availCount(k).toLocaleString()+'</span><div class="ic">'+icon(SECTIONS[k].icon)+'</div><b>'+SECTIONS[k].name+'</b><p>'+SECTIONS[k].desc+'</p></button>').join('')+'</div>'
- +'<div class="card"><h2 style="margin-top:0">Add New Reseller</h2>'
- +'<label>Username</label><input id="nu" placeholder="Enter username">'
- +'<label>Password</label><input id="np" placeholder="Set a password">'
- +'<label>Reseller WhatsApp Number</label><input id="nw" inputmode="tel" placeholder="Country code + number">'
- +'<label>Lead sections this reseller can see</label><div class="checks" id="nsecs">'+sectionChecksHTML('n',[])+'</div><div class="err" id="nerr"></div>'
- +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" onclick="addUser()">Add User</button></div>'
+ +addResellerCardHTML()
  +'<div class="card"><h2 style="margin-top:0">Resellers (<span id="admUsersCount">'+(USERS_LOADED?users().length:'...')+'</span>)</h2>'
  +'<p style="color:var(--mut);margin-top:0">Tap <b>Edit</b> on any reseller to give more lead sections, remove sections, change the WhatsApp number, or switch the account on/off. Changes apply on the reseller panel right away.</p>'
  +'<div id="admUsers">'+usersListHTML()+'</div></div>'
@@ -862,14 +875,67 @@ function adminHTML(){
  +'<p style="color:var(--mut)">Every lead messaged by a reseller or by you is saved here with the name and time, and is hidden from all resellers. Release makes a lead available again.</p>'
  +'<div id="admTakenList">'+takenListHTML()+'</div></div>';
 }
+function addResellerCardHTML(){
+ return '<div class="card"><h2 style="margin-top:0">Add New Reseller</h2>'
+ +'<label>Username</label><input id="nu" placeholder="Enter username">'
+ +'<label>Password</label><input id="np" placeholder="Set a password">'
+ +'<label>Reseller WhatsApp Number</label><input id="nw" inputmode="tel" placeholder="Country code + number">'
+ +'<label>Reseller Address</label><textarea id="na" rows="2" placeholder="House / street, area, city"></textarea>'
+ +'<label>Lead sections this reseller can see</label><div class="checks" id="nsecs">'+sectionChecksHTML('n',[])+'</div><div class="err" id="nerr"></div>'
+ +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" onclick="addUser()">Add Reseller</button></div>';
+}
+function resellersHTML(){
+ return '<div class="anim-up"><h1 style="font-size:34px">Resellers</h1><p class="lead" style="margin:0">All reseller accounts, updated in real time. Add a new reseller below, or tap <b>Edit</b> on any reseller to change lead sections, WhatsApp number, address, or switch the account on/off.</p></div>'
+ +addResellerCardHTML()
+ +'<div class="card"><h2 style="margin-top:0">All Resellers (<span id="resUsersCount">'+(USERS_LOADED?users().length:'...')+'</span>)</h2>'
+ +'<div id="resUsers">'+usersListHTML()+'</div></div>';
+}
+function addressListHTML(){
+ const us=users();
+ if(!USERS_LOADED)return '<p style="color:var(--mut)">Loading resellers...</p>';
+ if(!us.length)return '<p style="color:var(--mut)">No resellers yet. Add the first reseller from the Resellers page.</p>';
+ return us.map((u,i)=>'<div class="userrow"><div style="flex:1;min-width:200px"><b>'+esc(u.username)+'</b>'+(u.active===false?' <span class="tag" style="background:#fee2e2;color:#b91c1c">Account Off</span>':'')
+  +'<br><small style="color:var(--mut)">WhatsApp: '+esc(u.whatsapp||'—')+'</small>'
+  +'<br><small style="color:var(--mut)">Address: '+(u.address?esc(u.address):'<i>No address saved yet.</i>')+'</small></div>'
+  +'<button class="btn primary" onclick="openEditAddress('+i+')">'+icon('pin').replace('<svg','<svg width="18" height="18" style="stroke:#fff;fill:none;stroke-width:2"')+' Edit Address</button></div>').join('');
+}
+function addressHTML(){
+ return '<div class="anim-up"><h1 style="font-size:34px">Address</h1><p class="lead" style="margin:0">Address and WhatsApp detail of every reseller, updated in real time. Tap <b>Edit Address</b> to add or change a reseller address or WhatsApp number.</p></div>'
+ +'<div class="card"><h2 style="margin-top:0">Reseller Addresses (<span id="addrCount">'+(USERS_LOADED?users().length:'...')+'</span>)</h2>'
+ +'<div id="addrList">'+addressListHTML()+'</div></div>';
+}
+function openEditAddress(i){
+ const u=users()[i];if(!u)return;
+ window._addrUid=u.uid;
+ openModal('<button class="x" onclick="closeModal()">×</button><h2>Edit Address</h2><div class="sub">Address and WhatsApp number for this reseller.</div>'
+ +'<label>Username (login name — cannot change)</label><input value="'+esc(u.username)+'" disabled>'
+ +'<label>Reseller WhatsApp Number</label><input id="aw" inputmode="tel" value="'+esc(u.whatsapp||'')+'">'
+ +'<label>Reseller Address</label><textarea id="aa" rows="3" placeholder="House / street, area, city">'+esc(u.address||'')+'</textarea>'
+ +'<div class="err" id="aderr"></div>'
+ +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" id="addrSaveBtn" onclick="saveAddress()">Save Address</button>');
+}
+async function saveAddress(){
+ const uid=window._addrUid;const u=users().find(x=>x.uid===uid);if(!u)return;
+ const w=document.getElementById('aw').value.replace(/[^0-9]/g,'');
+ const address=document.getElementById('aa').value.trim();
+ const err=document.getElementById('aderr');const fail=t=>{err.textContent=t;err.style.display='block'};
+ if(w.length<10)return fail('Enter the reseller WhatsApp number with country code, e.g. 923001234567.');
+ const btn=document.getElementById('addrSaveBtn');if(btn){btn.disabled=true;btn.textContent='Saving...'}
+ try{
+  await msrDb.collection('msr_users').doc(uid).update({whatsapp:w,address:address,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await msrLoadUsers();closeModal();paintAdminDynamic();
+  toast('Saved address: '+u.username);
+ }catch(e){if(btn){btn.disabled=false;btn.textContent='Save Address'}fail(msrErr(e))}
+}
 function openEditUser(i){
  const u=users()[i];if(!u)return;
  window._editUid=u.uid;
  openModal('<button class="x" onclick="closeModal()">×</button><h2>Edit Reseller</h2><div class="sub">Give more lead sections, remove sections, or change details. The reseller sees the change right away — no need to login again.</div>'
  +'<label>Username (login name — cannot change)</label><input value="'+esc(u.username)+'" disabled>'
  +'<label>Reseller WhatsApp Number</label><input id="ew" inputmode="tel" value="'+esc(u.whatsapp||'')+'">'
+ +'<label>Reseller Address</label><textarea id="ea" rows="2" placeholder="House / street, area, city">'+esc(u.address||'')+'</textarea>'
  +'<label>Lead sections this reseller can see</label><div class="checks" id="esecs">'+sectionChecksHTML('e',u.sections||[])+'</div>'
- +'<label class="check'+(u.active===false?'':' on')+'" style="margin-top:14px"><input type="checkbox" id="eactive" '+(u.active===false?'':'checked ')+'onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span><b>Account On</b><br><small style="color:var(--mut)">Off karne se reseller login nahi kar sakega.</small></span></label>'
+ +'<label class="check'+(u.active===false?'':' on')+'" style="margin-top:14px"><input type="checkbox" id="eactive" '+(u.active===false?'':'checked ')+'onchange="this.parentElement.classList.toggle(\'on\',this.checked)"><span><b>Account On</b><br><small style="color:var(--mut)">When off, this reseller cannot login.</small></span></label>'
  +'<div class="err" id="eerr"></div>'
  +'<button class="btn primary" style="width:100%;justify-content:center;margin-top:20px;padding:15px" id="editSaveBtn" onclick="saveEditUser(false)">Save Changes</button>'
  +'<button class="btn wa" style="width:100%;justify-content:center;margin-top:10px;padding:15px" onclick="saveEditUser(true)">Save &amp; Send Updated Details on WhatsApp</button>');
@@ -881,10 +947,10 @@ async function saveEditUser(send){
  const active=document.getElementById('eactive').checked;
  const err=document.getElementById('eerr');const fail=t=>{err.textContent=t;err.style.display='block'};
  if(w.length<10)return fail('Enter the reseller WhatsApp number with country code, e.g. 923001234567.');
- if(!secs.length&&!confirm(u.username+' ko koi lead section nahi milega. Phir bhi save karun?'))return;
+ if(!secs.length&&!confirm(u.username+' will have no lead sections. Save anyway?'))return;
  const btn=document.getElementById('editSaveBtn');if(btn){btn.disabled=true;btn.textContent='Saving...'}
  try{
-  await msrDb.collection('msr_users').doc(uid).update({whatsapp:w,sections:secs,active:active,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await msrDb.collection('msr_users').doc(uid).update({whatsapp:w,address:document.getElementById('ea').value.trim(),sections:secs,active:active,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   await msrLoadUsers();closeModal();paintAdminDynamic();
   toast('Saved: '+u.username+' — '+(secs.length?secs.map(k=>SECTIONS[k].name).join(', '):'no lead sections'));
   if(send){const idx=users().findIndex(x=>x.uid===uid);setTimeout(()=>sendDetails(idx),350)}
@@ -906,7 +972,7 @@ async function addUser(){
   secApp=firebase.initializeApp(MSR_FIREBASE_CONFIG,'msr-secondary-'+Date.now());
   const cred=await secApp.auth().createUserWithEmailAndPassword(msrEmail(u),p);
   uid=cred.user.uid;
-  await msrDb.collection('msr_users').doc(uid).set({username:u,whatsapp:w,sections:secs,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await msrDb.collection('msr_users').doc(uid).set({username:u,whatsapp:w,address:(document.getElementById('na')?document.getElementById('na').value.trim():''),sections:secs,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   CREATED_PW[uid]=p;
   await secApp.auth().signOut();
   await msrLoadUsers();
@@ -920,7 +986,7 @@ async function addUser(){
  }finally{try{if(secApp)await secApp.delete()}catch(_){}}
 }
 async function delUser(i){const u=users()[i];if(!u)return;
- if(!confirm('Delete reseller '+u.username+'?\n\nUn ka account band ho jayega. Un ki messaged leads history mein rahengi.'))return;
+ if(!confirm('Delete reseller '+u.username+'?\n\nTheir account will be closed. Their messaged leads will stay in history.'))return;
  try{await msrDb.collection('msr_users').doc(u.uid).delete();delete CREATED_PW[u.uid];await msrLoadUsers();toast('Deleted '+u.username);paintAdminDynamic()}
  catch(e){toast(msrErr(e))}}
 function sendDetails(i){
@@ -1094,12 +1160,14 @@ function render(keep){
  navHTML();
  const p=params(),s=session(),app=document.getElementById('app');
  if(!keep)window.scrollTo(0,0);
- if(p.view==='admin'||p.view==='adminleads'||p.view==='adminhistory'){
+ if(p.view==='admin'||p.view==='adminleads'||p.view==='adminhistory'||p.view==='resellers'||p.view==='address'){
   if(!s||s.role!=='admin'){app.innerHTML=aboutHTML();openAdminLogin();return}
   if(s.uid)ADMIN_UID=s.uid;
-  loadAllClaims();syncAdminHistory();
+  loadAllClaims();syncAdminHistory();watchUsers();
   if(p.view==='adminleads'){app.innerHTML=leadsHTML(p);paintCards();return}
   if(p.view==='adminhistory'){app.innerHTML=historyHTML();return}
+  if(p.view==='resellers'){app.innerHTML=resellersHTML();if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser)msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{});return}
+  if(p.view==='address'){app.innerHTML=addressHTML();if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser)msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{});return}
   app.innerHTML=p.hist?adminHistoryHTML(p.hist):adminHTML();
   if(!USERS_LOADED&&msrAuth&&msrAuth.currentUser){msrLoadUsers().then(()=>paintAdminDynamic()).catch(()=>{})}
   return;

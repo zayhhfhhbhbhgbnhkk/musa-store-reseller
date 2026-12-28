@@ -153,7 +153,7 @@ async function msrLoadUsers(){const snap=await msrDb.collection('msr_users').get
  USERS_LOADED=true;return USERS}
 </script>
 <script>
-const COUNTS={"ff": 13120, "fsd": 6769, "job": 958, "meta": 959, "need": 7, "sgr": 943, "smg": 79, "tb": 1058, "web": 6381};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"ff": 13120, "fsd": 6769, "job": 958, "meta": 959, "need": 7, "sgr": 943, "smg": 79, "tb": 1058, "web": 6381, "dec": 193};const LEADS={};const LEADS_LOADING={};
 function ensureSection(sec){if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
  LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)).then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
@@ -592,7 +592,8 @@ const SECTIONS={
  meta:{name:'Meta Ads Leads',desc:'Businesses for animation ad videos and Meta ads.',icon:'megaphone'},
  ff:{name:'Factories',desc:'Factories and manufacturers — Pakistan and out of country. Pipe, plastic, textile, industrial. Demo ready.',icon:'factory'},
  sgr:{name:'Sargodha Restaurants',desc:'Sargodha ke restaurants, pizza, fast food, cafe aur bakery — menu aur WhatsApp order website ke liye.',icon:'pizza'},
- fsd:{name:'Faisalabad',desc:'Faisalabad sab se zyada target — factories, plaza, mall, markets, Millat Chowk, Millat Town, Sant Singh Phatak, Nishatabad, har area har business.',icon:'pin'}
+ fsd:{name:'Faisalabad',desc:'Faisalabad sab se zyada target — factories, plaza, mall, markets, Millat Chowk, Millat Town, Sant Singh Phatak, Nishatabad, har area har business.',icon:'pin'},
+ dec:{name:'Decoration',desc:'Decoration walay — shop, restaurant aur business opening, wedding aur event decoration. Jidhar decoration karne jayein, wahan website ki baat, deal final ho to 50-50 profit.',icon:'balloon'}
 };
 const FLAGS={US:'us',Czechia:'cz',Eswatini:'sz',Lesotho:'ls',Lithuania:'lt',Malta:'mt',Pakistan:'pk',India:'in','United States':'us',USA:'us',America:'us',Canada:'ca','Saudi Arabia':'sa','United Arab Emirates':'ae',UAE:'ae','United Kingdom':'gb',UK:'gb',Iran:'ir',Nepal:'np',Oman:'om',Bangladesh:'bd',Nigeria:'ng',Kenya:'ke',Ghana:'gh',Malaysia:'my',Indonesia:'id','Sri Lanka':'lk',Philippines:'ph',Thailand:'th',Egypt:'eg',Morocco:'ma',Tanzania:'tz',Qatar:'qa',Kuwait:'kw',Vietnam:'vn',Turkey:'tr','South Africa':'za',Uganda:'ug',Australia:'au',France:'fr',Germany:'de',China:'cn',Japan:'jp',Brazil:'br',Mexico:'mx',Spain:'es',Italy:'it',Netherlands:'nl',Singapore:'sg',Iraq:'iq',Jordan:'jo',Lebanon:'lb',Yemen:'ye',Afghanistan:'af',Myanmar:'mm',Cambodia:'kh',Ethiopia:'et',Cameroon:'cm',Zambia:'zm',Zimbabwe:'zw',Mozambique:'mz',Angola:'ao',Algeria:'dz',Tunisia:'tn',Libya:'ly',Sudan:'sd',Somalia:'so',Rwanda:'rw',Malawi:'mw',Botswana:'bw',Namibia:'na',Senegal:'sn','Ivory Coast':'ci',Mali:'ml','Burkina Faso':'bf',Niger:'ne',Chad:'td',Benin:'bj',Togo:'tg',Guinea:'gn',Liberia:'lr','Sierra Leone':'sl',Mauritania:'mr',Gambia:'gm',Gabon:'ga',Congo:'cg','DR Congo':'cd',Madagascar:'mg',Mauritius:'mu',Seychelles:'sc',Bahrain:'bh',Cyprus:'cy',Georgia:'ge',Armenia:'am',Azerbaijan:'az',Kazakhstan:'kz',Uzbekistan:'uz',Kyrgyzstan:'kg',Tajikistan:'tj',Turkmenistan:'tm',Mongolia:'mn',Bhutan:'bt',Maldives:'mv',Brunei:'bn',Laos:'la','South Korea':'kr',Korea:'kr',Taiwan:'tw','Hong Kong':'hk','New Zealand':'nz',Ireland:'ie',Portugal:'pt',Greece:'gr',Poland:'pl',Romania:'ro',Hungary:'hu','Czech Republic':'cz',Slovakia:'sk',Croatia:'hr',Serbia:'rs',Bulgaria:'bg',Ukraine:'ua',Russia:'ru',Sweden:'se',Norway:'no',Denmark:'dk',Finland:'fi',Belgium:'be',Switzerland:'ch',Austria:'at',Argentina:'ar',Chile:'cl',Colombia:'co',Peru:'pe',Venezuela:'ve',Ecuador:'ec',Bolivia:'bo',Paraguay:'py',Uruguay:'uy',Panama:'pa','Costa Rica':'cr',Guatemala:'gt',Honduras:'hn','El Salvador':'sv',Nicaragua:'ni',Cuba:'cu',Jamaica:'jm',Bahamas:'bs',Barbados:'bb','Trinidad and Tobago':'tt',Guyana:'gy',Suriname:'sr',Belize:'bz',Haiti:'ht','Dominican Republic':'do','Puerto Rico':'pr'};
 const ICONS={
@@ -631,10 +632,12 @@ key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16 7l3 3M13.5 9.5l
 copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
 send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-gym:'<path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>'
+gym:'<path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>',
+balloon:'<path d="M12 3a6 7 0 0 1 6 7c0 4-3.5 7-6 7s-6-3-6-7a6 7 0 0 1 6-7z"/><path d="M10.5 17h3l-1.5 2zM12 19c0 1.5-1.5 1.5-1.5 3"/>'
 };
 function icon(n){return '<svg viewBox="0 0 24 24">'+(ICONS[n]||ICONS.store)+'</svg>'}
 function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const has=(...ws)=>ws.some(w=>t.includes(w));
+ if(has('decoration','decor','balloon','event planner','wedding planner'))return'Decoration';
  if(has('smog hub','smoke hub','smoker hub','smog store','smog apparel','vape','tobacco store'))return'Smog Hub';
  if(has('consultancy','consultants','visa consultant'))return'Consultancy';
  if(has('rent a car','rent-a-car','car rental'))return'Rent a Car';
@@ -658,9 +661,10 @@ function bizOf(l){const t=((l.name||'')+' '+(l.type||'')).toLowerCase();const ha
  if(has('factory','unit','mill','industries','industry','manufacturer','manufacturing','workshop','flour','rice mill','food products'))return'Factory / Unit';
  if(has('shop','store','traders','dealer','general store','services','mart','center','centre'))return'General Shop / Services';
  return'Other Business'}
-function bizIcon(b){const m={'Smog Hub':'store','Consultancy':'shield','Pizza / Food':'pizza','Mobile Shop':'phone','Pharmacy / Medical':'medical','Factory / Unit':'factory','Textile / Garments':'shirt','Furniture':'sofa','Salon / Beauty':'scissors','Rent a Car':'car','School / Academy':'school','Gym / Fitness':'gym','Property Dealer':'home','Solar / Electric':'sun','Marriage Hall':'home','Sanitary / Tiles / Building Material':'tile','Steel / Engineering':'wrench','Packaging / Plastic':'store','Chemicals':'paint','Electronics / Computer':'wrench','Clothing / Fashion':'shirt','General Shop / Services':'store','Other Business':'store'};return m[b]||'store'}
-const BIZ_ORDER=['Smog Hub','Pizza / Food','Consultancy','Mobile Shop','Pharmacy / Medical','Factory / Unit','Textile / Garments','Furniture','Salon / Beauty','Rent a Car','School / Academy','Gym / Fitness','Property Dealer','Solar / Electric','Marriage Hall','Sanitary / Tiles / Building Material','Steel / Engineering','Packaging / Plastic','Chemicals','Electronics / Computer','Clothing / Fashion','General Shop / Services','Other Business'];
+function bizIcon(b){const m={'Decoration':'balloon','Smog Hub':'store','Consultancy':'shield','Pizza / Food':'pizza','Mobile Shop':'phone','Pharmacy / Medical':'medical','Factory / Unit':'factory','Textile / Garments':'shirt','Furniture':'sofa','Salon / Beauty':'scissors','Rent a Car':'car','School / Academy':'school','Gym / Fitness':'gym','Property Dealer':'home','Solar / Electric':'sun','Marriage Hall':'home','Sanitary / Tiles / Building Material':'tile','Steel / Engineering':'wrench','Packaging / Plastic':'store','Chemicals':'paint','Electronics / Computer':'wrench','Clothing / Fashion':'shirt','General Shop / Services':'store','Other Business':'store'};return m[b]||'store'}
+const BIZ_ORDER=['Decoration','Smog Hub','Pizza / Food','Consultancy','Mobile Shop','Pharmacy / Medical','Factory / Unit','Textile / Garments','Furniture','Salon / Beauty','Rent a Car','School / Academy','Gym / Fitness','Property Dealer','Solar / Electric','Marriage Hall','Sanitary / Tiles / Building Material','Steel / Engineering','Packaging / Plastic','Chemicals','Electronics / Computer','Clothing / Fashion','General Shop / Services','Other Business'];
 function catIcon(c){c=(c||'').toLowerCase();
+ if(c.includes('decoration')||c.includes('decor')||c.includes('balloon')||c.includes('wedding')||c.includes('event')||c.includes('birthday'))return'balloon';
  if(c.includes('pizza'))return'pizza'; if(c.includes('car wash')||c.includes('wash'))return'wash';
  if(c.includes('rent a car')||c.includes('showroom')||c.includes('auto'))return'car';
  if(c.includes('salon')||c.includes('beauty'))return'scissors';
@@ -912,7 +916,7 @@ function leadsHTML(p){
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view='+V+'\')">Back to Leads</button></div>';
  if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view===V&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
- const hasCat=['web','need','meta','ff','fsd','sgr','smg'].includes(p.sec);
+ const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
  if(p.biz)crumb+=' › '+esc(p.biz); if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city); if(p.area)crumb+=' › '+esc(p.area);

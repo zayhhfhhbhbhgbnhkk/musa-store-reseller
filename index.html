@@ -372,6 +372,12 @@ function appIntent(httpsUrl,pkg){
   return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(httpsUrl)+';end';
  }catch(e){return httpsUrl}
 }
+/* WhatsApp Business pehle (Zaib 28 Dec 2026): Android par seedha
+   WhatsApp Business (com.whatsapp.w4b) khulta hai; agar mobile mein
+   Business nahi hai to fallback wa.me simple WhatsApp par le jata hai.
+   iPhone/desktop par wa.me normal khulta hai. */
+function waBusinessUrl(waUrl){return IS_ANDROID?appIntent(waUrl,'com.whatsapp.w4b'):waUrl}
+function openWhatsApp(waUrl){if(IS_ANDROID){window.location.href=waBusinessUrl(waUrl)}else{window.open(waUrl,'_blank')}}
 /* Email leads (ch:'email'): address email/mail field, mailto link, bare
    email link, ya phone field mein ho sakta hai — chaaron chalenge.
    Subject lead ke subject field se, warna pitch ki pehli "Subject:" line
@@ -404,7 +410,7 @@ function leadTarget(l){
  const parts=u.pathname.split('/').filter(Boolean);
  if(ch==='whatsapp'||host==='wa.me'){
   const wa=(raw.includes('text=')||!l.pitch)?raw:('https://wa.me/'+String(l.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(l.pitch));
-  return T(wa,'com.whatsapp','Open WhatsApp — Message Ready',false,'Message is ready inside WhatsApp — just tap send.');}
+  return T(wa,'com.whatsapp.w4b','Open WhatsApp Business — Message Ready',false,'Opens WhatsApp Business with the message ready — if Business is not installed, simple WhatsApp opens instead. Just tap send.');}
  if(ch==='facebook'){
   let user='';
   if(host==='m.me'||host==='messenger.com')user=parts[0]||'';

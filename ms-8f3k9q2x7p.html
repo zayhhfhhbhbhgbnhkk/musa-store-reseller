@@ -508,8 +508,11 @@ function openLeadLink(btn){
    queue, so a weak connection never blocks the message. */
 function claimLead(sec,id,btn){
  const s=session();if(!s||(s.role!=='user'&&s.role!=='admin'))return;
- if(s.role==='admin'){s.uid=ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');s.name='Admin';
-  if(!s.uid){toast('Please wait a second and try again.');return}}
+ if(s.role==='admin'){s.uid=s.uid||ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'')||'admin-pending';s.name='Admin'}
+ /* WhatsApp kabhi auth restore ka wait nahi karega (Zaib screenshot
+    29 Dec 2026): uid abhi na mile to claim 'admin-pending' queue mein
+    save ho jata hai, auth aate hi processQueue asal uid laga kar
+    server par save kar deta hai. Button foran WhatsApp kholta hai. */
  const l=(LEADS[sec]||[]).find(x=>x.id===id);if(!l)return;
  if(CLAIMED.has(id)&&!PENDING.some(p=>p.id===id)){toast('This lead was already taken by another reseller.');removeCardDOM(id);return}
  const target=leadTarget(l);
@@ -531,7 +534,8 @@ function scheduleQueue(ms){clearTimeout(QUEUE_TIMER);QUEUE_TIMER=setTimeout(proc
 async function processQueue(){
  if(QUEUE_RUNNING||!PENDING.length||!msrDb)return;
  const s=session();if(!s||(s.role!=='user'&&s.role!=='admin'))return;
- if(s.role==='admin')s.uid=ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');
+ if(s.role==='admin'){s.uid=s.uid||ADMIN_UID||(msrAuth&&msrAuth.currentUser?msrAuth.currentUser.uid:'');
+  if(s.uid&&s.uid!=='admin-pending'){let changed=false;PENDING.forEach(p=>{if(p.uid==='admin-pending'){p.uid=s.uid;if(p.lead)p.lead.resellerUid=s.uid;changed=true}});if(changed)savePending()}}
  const item=PENDING.find(p=>p.uid===s.uid);if(!item)return;
  QUEUE_RUNNING=true;
  try{
@@ -1265,7 +1269,7 @@ function render(keep){
 }
 window.addEventListener('hashchange',()=>render());
 if(location.pathname.endsWith('ms-8f3k9q2x7p.html')&&!location.hash)location.hash='view=admin';
-if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'){ADMIN_UID=u.uid;syncAdminHistory();watchUsers();loadAllClaims();paintAdminDynamic()}});
+if(msrAuth)msrAuth.onAuthStateChanged(u=>{if(u&&session()&&session().role==='admin'){ADMIN_UID=u.uid;const _s=session();if(!_s.uid||_s.uid==='admin-pending'){_s.uid=u.uid;setSession(_s)}processQueue();syncAdminHistory();watchUsers();loadAllClaims();paintAdminDynamic()}});
 window.addEventListener('online',()=>{const s=session();if(s&&s.role==='admin'){if(USERS_STATE==='error')retryUsers();if(ALL_CLAIMS_STATE==='error')retryAllClaims()}});
 render();
 </script></body></html>

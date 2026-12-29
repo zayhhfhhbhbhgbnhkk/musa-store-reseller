@@ -209,7 +209,7 @@ function watchUsers(force){
 }
 </script>
 <script>
-const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 15496, "fsd": 7656, "sgr": 1051, "smg": 79, "dec": 4146, "hot": 7296, "pks": 4426, "eml": 106640, "t1": 6844, "t2": 118685, "t3": 24217, "t4": 5010};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 6381, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 15496, "fsd": 7656, "sgr": 1051, "smg": 79, "dec": 4146, "hot": 7296, "pks": 4728, "eml": 126049, "t1": 7146, "t2": 138094, "t3": 24217, "t4": 5010};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -225,7 +225,7 @@ function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitc
 const ROYAL_DEMO='https://zayhhfhhbhbhgbnhkk.github.io/royal-chicks-demo/';
 function royalFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;['pitch','link'].forEach(k=>{if(l[k])l[k]=l[k].replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/(charsi-shinwari-demo|pizza-viza-hut-demo|foodys-demo|dash-diner-demo)\/?/g,ROYAL_DEMO).replace(/charsi-shinwari-demo|pizza-viza-hut-demo/g,'royal-chicks-demo')});if(l.pitch&&!l.pitch.includes(ROYAL_DEMO))l.pitch=l.pitch.replace(/\s+$/,'')+' Ek professional restaurant website ki misaal dekh lein: '+ROYAL_DEMO});return d}
 function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=(sec==='eml'?Promise.all([1,2,3,4,5,6,7,8,9,10].map(i=>fetch('data/leads-eml'+(i===1?'':i)+'.json?v='+(COUNTS.eml||0)+'r3').then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>a.flat()):fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'r2').then(r=>{if(!r.ok)throw new Error('load');return r.json()})).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=(sec==='eml'?Promise.all([1,2,3,4,5,6,7,8,9,10,11,12].map(i=>fetch('data/leads-eml'+(i===1?'':i)+'.json?v='+(COUNTS.eml||0)+'r3').then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>a.flat()):fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'r2').then(r=>{if(!r.ok)throw new Error('load');return r.json()})).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----

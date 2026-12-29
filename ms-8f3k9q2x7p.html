@@ -212,12 +212,14 @@ function watchUsers(force){
 }
 </script>
 <script>
-const COUNTS={"web": 5495, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 15529, "sgr": 1057, "fsd": 7643, "dec": 8424, "hot": 15759, "pks": 7822, "smb": 791, "wneed": 27};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 5495, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 15529, "sgr": 1057, "fsd": 7643, "dec": 8424, "hot": 15759, "pks": 7822, "smb": 791, "wneed": 56};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
    usi language mein jo lead ke country ki hai. */
-const DEC_PORTFOLIO='https://zayhhfhhbhbhgbnhkk.github.io/musa-portfolio/';
+const DEC_PORTFOLIO='https://musastore.dpdns.org';
+/* Portfolio rule (Zaib, 29 Dec 2026): tamam leads ki pitch mein professional website musastore.dpdns.org, purana GitHub portfolio link kahin nahi. */
+function portfolioFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;if(l.pitch)l.pitch=l.pitch.replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/musa-portfolio\/?/g,DEC_PORTFOLIO);if(l.link)l.link=l.link.replace(/https%3A\/\/zayhhfhhbhbhgbnhkk\.github\.io\/musa-portfolio\/?/g,'https%3A//musastore.dpdns.org').replace(/https%3A%2F%2Fzayhhfhhbhbhgbnhkk\.github\.io%2Fmusa-portfolio%2F/g,'https%3A%2F%2Fmusastore.dpdns.org')});return d}
 function decPortfolioLine(country){
  const L={'Pakistan':'Hamare saare website projects is portfolio mein listing mein pare hain, aap ja kar dekh bhi sakte hain: ','India':'Hamare saare website projects is portfolio mein listing mein pare hain, aap ja kar dekh bhi sakte hain: ','Bangladesh':'আমাদের সব ওয়েবসাইট প্রজেক্ট এই পোর্টফোলিওতে তালিকায় আছে, আপনি গিয়ে দেখতে পারেন: ','Nepal':'हाम्रा सबै वेबसाइट प्रोजेक्टहरू यो पोर्टफोलियोमा सूचीमा छन्, तपाईं गएर हेर्न सक्नुहुन्छ: ','Sri Lanka':'අපේ සියලුම වෙබ් අඩවි ව්‍යාපෘති මෙම portfolio එකේ ලැයිස්තුගත කර ඇත, ඔබට ගොස් බලන්න පුළුවන්: ','Malaysia':'Semua projek laman web kami disenaraikan dalam portfolio ini, anda boleh pergi melihatnya: ','Indonesia':'Semua projek laman web kami disenaraikan dalam portfolio ini, anda boleh pergi melihatnya: ','Thailand':'โปรเจกต์เว็บไซต์ทั้งหมดของเราอยู่ในรายการพอร์ตโฟลิโอนี้ คุณสามารถเข้าไปดูได้: ','Vietnam':'Tất cả các dự án website của chúng tôi đều có trong danh sách portfolio này, bạn có thể vào xem: ','Turkey':'Tüm web sitesi projelerimiz bu portföyde listeleniyor, gidip bakabilirsiniz: '};
  const arab=['UAE','Saudi Arabia','Qatar','Oman','Kuwait','Egypt','Morocco','Bahrain'];
@@ -228,7 +230,7 @@ function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitc
 const ROYAL_DEMO='https://zayhhfhhbhbhgbnhkk.github.io/royal-chicks-demo/';
 function royalFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;['pitch','link'].forEach(k=>{if(l[k])l[k]=l[k].replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/(charsi-shinwari-demo|pizza-viza-hut-demo|foodys-demo|dash-diner-demo)\/?/g,ROYAL_DEMO).replace(/charsi-shinwari-demo|pizza-viza-hut-demo/g,'royal-chicks-demo')});if(l.pitch&&!l.pitch.includes(ROYAL_DEMO))l.pitch=l.pitch.replace(/\s+$/,'')+' Ek professional restaurant website ki misaal dekh lein: '+ROYAL_DEMO});return d}
 function ensureSection(sec){if(!SECTIONS[sec])return Promise.resolve([]);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'wa1').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(Array.isArray(d))d=d.filter(l=>l&&String(l.ch||'whatsapp').toLowerCase()==='whatsapp');if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'wa1').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(Array.isArray(d))d=d.filter(l=>l&&String(l.ch||'whatsapp').toLowerCase()==='whatsapp');d=portfolioFixPitch(d);if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----

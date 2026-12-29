@@ -150,7 +150,7 @@ function msrErr(e){const c=(e&&e.code)||'';
  return 'Something went wrong. Please try again.'}
 </script>
 <script>
-const COUNTS={"web": 6560, "tb": 1058, "need": 7, "job": 958, "meta": 959, "ff": 15521, "fsd": 7656, "sgr": 1057, "smg": 79, "dec": 8342, "hot": 14795, "pks": 7701, "eml": 137121, "t1": 10326, "t2": 151723, "t3": 33358, "t4": 5010};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 5454, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 15521, "sgr": 1057, "fsd": 7643, "dec": 8342, "hot": 14795, "pks": 7701};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -165,8 +165,8 @@ function decPortfolioLine(country){
 function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
 const ROYAL_DEMO='https://zayhhfhhbhbhgbnhkk.github.io/royal-chicks-demo/';
 function royalFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;['pitch','link'].forEach(k=>{if(l[k])l[k]=l[k].replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/(charsi-shinwari-demo|pizza-viza-hut-demo|foodys-demo|dash-diner-demo)\/?/g,ROYAL_DEMO).replace(/charsi-shinwari-demo|pizza-viza-hut-demo/g,'royal-chicks-demo')});if(l.pitch&&!l.pitch.includes(ROYAL_DEMO))l.pitch=l.pitch.replace(/\s+$/,'')+' Ek professional restaurant website ki misaal dekh lein: '+ROYAL_DEMO});return d}
-function ensureSection(sec){if(isTarget(sec))return ensureTarget(sec);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=(sec==='eml'?Promise.all([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].map(i=>fetch('data/leads-eml'+(i===1?'':i)+'.json?v='+(COUNTS.eml||0)+'r3').then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>a.flat()):fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'r2').then(r=>{if(!r.ok)throw new Error('load');return r.json()})).then(d=>{if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);if(sec==='eml'&&Array.isArray(d))d.forEach(l=>{if(!l.ch)l.ch='email';if(!l.cat)l.cat=l.type||'Email Leads';if(!l.country)l.country='Other';if(!l.city)l.city='Online';if(!l.area)l.area='Email'});LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+function ensureSection(sec){if(!SECTIONS[sec])return Promise.resolve([]);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
+ LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'wa1').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(Array.isArray(d))d=d.filter(l=>l&&String(l.ch||'whatsapp').toLowerCase()==='whatsapp');if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----
@@ -576,7 +576,6 @@ const SECTIONS={
  web:{name:'Website Leads',desc:'Businesses that need a professional website.',icon:'globe'},
  tb:{name:'TradeBull Leads',desc:'Small Forex, Deriv and Binance Futures traders.',icon:'chart'},
  smg:{name:'Smog Hub / Smoke Hub',desc:'Smog Hub / Smoke Hub shops — Faisalabad, Sargodha, Lahore, Rawalpindi, Pakistan aur out of country. Products, prices aur WhatsApp order website ke liye.',icon:'store'},
- need:{name:'Website Wanted',desc:'People who posted that they need a website.',icon:'search'},
  job:{name:'Work Wanted',desc:'People looking for online work.',icon:'briefcase'},
  meta:{name:'Meta Ads Leads',desc:'Businesses for animation ad videos and Meta ads.',icon:'megaphone'},
  ff:{name:'Factories',desc:'Factories and manufacturers — Pakistan and out of country. Pipe, plastic, textile, industrial. Demo ready.',icon:'factory'},
@@ -585,12 +584,7 @@ const SECTIONS={
  dec:{name:'Decoration',desc:'Decoration walay — shop, restaurant aur business opening, wedding aur event decoration. Jidhar decoration karne jayein, wahan website ki baat, deal final ho to 50-50 profit.',icon:'balloon'},
  hot:{name:'Hot Website Countries',desc:'Woh countries jahan website ki sab se zyada demand hai — Gulf, Malaysia, Thailand, Egypt, Turkey waghera ke businesses. Free demo pehle, pasand aaye tab deal final.',icon:'globe'},
  pks:{name:'Pakistan Sellers',desc:'Pakistan ke chhote sellers — cloth brands, online products bechne walay, lekin apni website nahi. Products listing aur WhatsApp order wali website ke liye.',icon:'shirt'},
- eml:{name:'Email Leads',desc:'Bare businesses duniya bhar se jin ki apni website nahi — public email par ready message, button dabane par email app khulegi, subject aur message ready hoga, bas send karna hai.',icon:'mail'}
-,
- t1:{name:'Best Chance Leads',desc:'Sab se zyada chance walay leads — pehle in ko message karo. Country, phir city, phir leads.',icon:'pin'},
- t2:{name:'Top Leads',desc:'Achay chance walay leads. Country, phir city, phir leads.',icon:'pin'},
- t3:{name:'More Leads',desc:'Aur leads har country aur city se. Country, phir city, phir leads.',icon:'pin'},
- t4:{name:'All Leads',desc:'Baaki saaray leads. Country, phir city, phir leads.',icon:'pin'}
+
 };
 const FLAGS={US:'us',Czechia:'cz',Eswatini:'sz',Lesotho:'ls',Lithuania:'lt',Malta:'mt',Pakistan:'pk',India:'in','United States':'us',USA:'us',America:'us',Canada:'ca','Saudi Arabia':'sa','United Arab Emirates':'ae',UAE:'ae','United Kingdom':'gb',UK:'gb',Iran:'ir',Nepal:'np',Oman:'om',Bangladesh:'bd',Nigeria:'ng',Kenya:'ke',Ghana:'gh',Malaysia:'my',Indonesia:'id','Sri Lanka':'lk',Philippines:'ph',Thailand:'th',Egypt:'eg',Morocco:'ma',Tanzania:'tz',Qatar:'qa',Kuwait:'kw',Vietnam:'vn',Turkey:'tr','South Africa':'za',Uganda:'ug',Australia:'au',France:'fr',Germany:'de',China:'cn',Japan:'jp',Brazil:'br',Mexico:'mx',Spain:'es',Italy:'it',Netherlands:'nl',Singapore:'sg',Iraq:'iq',Jordan:'jo',Lebanon:'lb',Yemen:'ye',Afghanistan:'af',Myanmar:'mm',Cambodia:'kh',Ethiopia:'et',Cameroon:'cm',Zambia:'zm',Zimbabwe:'zw',Mozambique:'mz',Angola:'ao',Algeria:'dz',Tunisia:'tn',Libya:'ly',Sudan:'sd',Somalia:'so',Rwanda:'rw',Malawi:'mw',Botswana:'bw',Namibia:'na',Senegal:'sn','Ivory Coast':'ci',Mali:'ml','Burkina Faso':'bf',Niger:'ne',Chad:'td',Benin:'bj',Togo:'tg',Guinea:'gn',Liberia:'lr','Sierra Leone':'sl',Mauritania:'mr',Gambia:'gm',Gabon:'ga',Congo:'cg','DR Congo':'cd',Madagascar:'mg',Mauritius:'mu',Seychelles:'sc',Bahrain:'bh',Cyprus:'cy',Georgia:'ge',Armenia:'am',Azerbaijan:'az',Kazakhstan:'kz',Uzbekistan:'uz',Kyrgyzstan:'kg',Tajikistan:'tj',Turkmenistan:'tm',Mongolia:'mn',Bhutan:'bt',Maldives:'mv',Brunei:'bn',Laos:'la','South Korea':'kr',Korea:'kr',Taiwan:'tw','Hong Kong':'hk','New Zealand':'nz',Ireland:'ie',Portugal:'pt',Greece:'gr',Poland:'pl',Romania:'ro',Hungary:'hu','Czech Republic':'cz',Slovakia:'sk',Croatia:'hr',Serbia:'rs',Bulgaria:'bg',Ukraine:'ua',Russia:'ru',Sweden:'se',Norway:'no',Denmark:'dk',Finland:'fi',Belgium:'be',Switzerland:'ch',Austria:'at',Argentina:'ar',Chile:'cl',Colombia:'co',Peru:'pe',Venezuela:'ve',Ecuador:'ec',Bolivia:'bo',Paraguay:'py',Uruguay:'uy',Panama:'pa','Costa Rica':'cr',Guatemala:'gt',Honduras:'hn','El Salvador':'sv',Nicaragua:'ni',Cuba:'cu',Jamaica:'jm',Bahamas:'bs',Barbados:'bb','Trinidad and Tobago':'tt',Guyana:'gy',Suriname:'sr',Belize:'bz',Haiti:'ht','Dominican Republic':'do','Puerto Rico':'pr'};
 const ICONS={
@@ -742,10 +736,10 @@ function aboutHTML(){
 }
 function mySections(){
  const s=session();if(!s||s.role!=='user')return[];
- return Array.isArray(s.sections)?s.sections:[];
+ return (Array.isArray(s.sections)?s.sections:[]).filter(k=>SECTIONS[k]);
 }
 function group(list,key){const m={};list.forEach(l=>{m[l[key]]=(m[l[key]]||0)+1});
- const ord=['whatsapp','email','instagram','facebook','threads','youtube','x','olx','linkedin'];
+ const ord=['whatsapp'];
  return Object.entries(m).sort((a,b)=>key==='ch'?(ord.indexOf(a[0])-ord.indexOf(b[0])):(b[1]-a[1]))}
 let CARD_ALL=[],CARD_FILTERED=[],CARD_SHOWN=30,CARD_SEC='',ROW_HTML_ALL=[],ROW_SHOWN=60,SEARCH_TIMER=null;
 function paintCards(){
@@ -772,7 +766,7 @@ function prefetchSections(){
 }
 
 /* Chance-wise combined leads: country, phir city, phir leads. */
-const TARGET_SECS=['t1','t2','t3','t4'];
+const TARGET_SECS=[];
 function isTarget(k){return TARGET_SECS.includes(k)}
 let TARGET_INDEX=null;const TARGET_FULL={};
 function ensureTarget(t){
@@ -834,7 +828,7 @@ function leadsHTML(p){
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view=leads\')">Back to My Leads</button></div>';
  if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view==='leads'&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}if(isTarget(p.sec))return targetLeadsHTML(p,'leads');let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
- const hasCat=['web','need','meta','ff','fsd','sgr','smg','dec','hot','pks','eml'].includes(p.sec);
+ const hasCat=['web','meta','ff','fsd','sgr','smg','dec','hot','pks'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
  if(p.biz)crumb+=' › '+esc(p.biz); if(p.country)crumb+=' › '+esc(p.country); if(p.city)crumb+=' › '+esc(p.city); if(p.area)crumb+=' › '+esc(p.area);

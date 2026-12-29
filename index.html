@@ -153,7 +153,7 @@ function msrErr(e){const c=(e&&e.code)||'';
  return 'Something went wrong. Please try again.'}
 </script>
 <script>
-const COUNTS={"web": 5495, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 19821, "sgr": 2301, "fsd": 8179, "dec": 9710, "hot": 26743, "pks": 22024, "smb": 13743, "wneed": 20};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 5495, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 19934, "sgr": 2332, "fsd": 8195, "dec": 9736, "hot": 27236, "pks": 22589, "smb": 13873, "wneed": 20};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -170,8 +170,20 @@ function decPortfolioLine(country){
 function decFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(l&&l.pitch&&!l.pitch.includes(DEC_PORTFOLIO))l.pitch=l.pitch.replace(/\s+$/,'')+' '+decPortfolioLine(l.country)});return d}
 const ROYAL_DEMO='https://zayhhfhhbhbhgbnhkk.github.io/royal-chicks-demo/';
 function royalFixPitch(d){if(Array.isArray(d))d.forEach(l=>{if(!l)return;['pitch','link'].forEach(k=>{if(l[k])l[k]=l[k].replace(/https:\/\/zayhhfhhbhbhgbnhkk\.github\.io\/(charsi-shinwari-demo|pizza-viza-hut-demo|foodys-demo|dash-diner-demo)\/?/g,ROYAL_DEMO).replace(/charsi-shinwari-demo|pizza-viza-hut-demo/g,'royal-chicks-demo')});if(l.pitch&&!l.pitch.includes(ROYAL_DEMO))l.pitch=l.pitch.replace(/\s+$/,'')+' Ek professional restaurant website ki misaal dekh lein: '+ROYAL_DEMO});return d}
+/* Split data (30 Dec 2026): bari sections (hot, pks) GitHub 25MB limit ki
+   wajah se hisson mein publish hoti hain — leads-<sec>-parts.json manifest
+   + leads-<sec>-1.json, -2.json... Manifest mile to hisse jod kar ek list,
+   warna purani single file leads-<sec>.json. Master file local merge ke
+   liye waisi hi rehti hai; split_leads.py hisse banata hai. */
+function fetchSectionData(sec){var v='?v='+(COUNTS[sec]||0)+'wa2';
+ return fetch('data/leads-'+sec+'-parts.json'+v).then(r=>{if(!r.ok)throw 0;return r.json()})
+ .then(m=>{if(!m||!Array.isArray(m.parts)||!m.parts.length)throw 0;
+  return Promise.all(m.parts.map(p=>fetch('data/'+p+v).then(r=>{if(!r.ok)throw new Error('load');return r.json()})))
+  .then(a=>[].concat.apply([],a))})
+ .catch(e=>{if(e&&e.message==='load')throw e;
+  return fetch('data/leads-'+sec+'.json'+v).then(r=>{if(!r.ok)throw new Error('load');return r.json()})})}
 function ensureSection(sec){if(!SECTIONS[sec])return Promise.resolve([]);if(LEADS[sec])return Promise.resolve(LEADS[sec]);if(LEADS_LOADING[sec])return LEADS_LOADING[sec];
- LEADS_LOADING[sec]=fetch('data/leads-'+sec+'.json?v='+(COUNTS[sec]||0)+'wa1').then(r=>{if(!r.ok)throw new Error('load');return r.json()}).then(d=>{if(Array.isArray(d))d=d.filter(l=>l&&String(l.ch||'whatsapp').toLowerCase()==='whatsapp');d=portfolioFixPitch(d);if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
+ LEADS_LOADING[sec]=fetchSectionData(sec).then(d=>{if(Array.isArray(d))d=d.filter(l=>l&&String(l.ch||'whatsapp').toLowerCase()==='whatsapp');d=portfolioFixPitch(d);if(sec==='dec')d=decFixPitch(d);if(sec==='sgr')d=royalFixPitch(d);LEADS[sec]=d;return d}).catch(e=>{delete LEADS_LOADING[sec];throw e});
  return LEADS_LOADING[sec]}
 
 /* ---- Lead claim / history system ----

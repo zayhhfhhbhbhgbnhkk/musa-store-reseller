@@ -103,6 +103,9 @@ input:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4
 .srcval{color:var(--ink);font-size:13.5px;font-weight:650;line-height:1.5;word-break:break-word}
 .srcval a{color:var(--blue);font-weight:900;text-decoration:underline}
 .srcbox .kindbadge{margin:0 6px 0 0;vertical-align:middle}
+.needbox{margin-top:12px;border:1px solid #bfe3ff;background:linear-gradient(180deg,#eef7ff,#e2f1ff);border-radius:16px;padding:12px 14px}
+.needbox .needlabel{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#0b5cff;margin-bottom:4px}
+.needbox .needval{font-weight:800;line-height:1.5}
 .pitchlabel{margin:13px 0 6px;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 .actions .btn.wa{flex:2;padding:14px 20px;font-size:16px}
 @media(max-width:480px){.leadcard{padding:16px}.bizhead{gap:12px}.bizavatar{width:56px;height:56px;flex-basis:56px;font-size:19px;border-radius:16px}.bizname{font-size:17.5px}.actions{flex-direction:column}.actions .btn{width:100%;min-width:0}}
@@ -209,7 +212,7 @@ function watchUsers(force){
 }
 </script>
 <script>
-const COUNTS={"web": 5495, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 15529, "sgr": 1057, "fsd": 7643, "dec": 8424, "hot": 15759, "pks": 7822, "smb": 791, "wneed": 12};const LEADS={};const LEADS_LOADING={};
+const COUNTS={"web": 5495, "tb": 181, "smg": 79, "job": 336, "meta": 959, "ff": 15529, "sgr": 1057, "fsd": 7643, "dec": 8424, "hot": 15759, "pks": 7822, "smb": 791, "wneed": 27};const LEADS={};const LEADS_LOADING={};
 /* Decoration pitch rule (Zaib, 28 Dec 2026): har Decoration lead ki pitch
    mein simple website portfolio ka link lazmi hai — store wala portfolio
    nahi. Nayi lead ki pitch mein link na ho to yahan khud add ho jata hai,
@@ -380,7 +383,7 @@ function bizHead(l){const biz=bizOfCard(l);
  +(emailOf(l)?'<div class="bizloc">'+icon('mail')+'<span>'+esc(emailOf(l))+'</span></div>':'')
  +'</div></div>'}
 function srcBox(l,tgt){
- const srcEn={'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source||'';
+ const srcEn=(/^https?:\/\//i.test(String(l.source||''))?'Website Need post — bande ne khud post daali ke website chahiye':{'Facebook se mili':'Found on Facebook','Instagram se mili':'Found on Instagram','Threads se mili':'Found on Threads','TikTok se mili':'Found on TikTok','YouTube se mili':'Found on YouTube','Google listing se mili':'Found on Google listing','OLX se mili':'Found on OLX','Online listing se mili':'Found on online listing','Online search se mili':'Found by online search'}[l.source]||l.source||'');
  return '<div class="srcbox">'
  +'<div class="srcrow"><span class="srclabel">Where this lead came from</span><span class="srcval">'+kindBadge(l)+(srcEn?esc(srcEn):'')+(l.srclink?' · <a href="'+esc(normUrl(l.srclink))+'" target="_blank" rel="noopener">View source</a>':'')+'</span></div>'
  +'<div class="srcrow"><span class="srclabel">Where your message will go</span><span class="srcval">'+esc(chLabel(l.ch||l.channel))+' — '+esc(tgt.hint)+'</span></div>'
@@ -1173,6 +1176,11 @@ function leadsHTML(p){
  }
  if(!secs.includes(p.sec))return '<div class="card anim-zoom"><h2>Section not available</h2><p style="color:var(--mut)">This section is not given to your account.</p><button class="btn primary" onclick="go(\'#view='+V+'\')">Back to Leads</button></div>';
  if(!LEADS[p.sec]){ensureSection(p.sec).then(()=>{if(params().view===V&&params().sec===p.sec)render()}).catch(()=>toast('Leads could not load. Check connection and try again.'));return '<div class="card anim-zoom"><h2 style="margin-top:0">'+SECTIONS[p.sec].name+'</h2><p style="color:var(--mut)">Loading '+availCount(p.sec).toLocaleString()+' leads...</p></div>'}if(isTarget(p.sec))return targetLeadsHTML(p,V);let list=LEADS[p.sec].filter(l=>!CLAIMED.has(l.id));
+ if(p.sec==='wneed'){CARD_ALL=list;CARD_FILTERED=list;CARD_SHOWN=30;CARD_SEC=p.sec;
+  return '<button class="btn ghost back" onclick="go(\'#view='+V+'\')">← Back</button><div class="crumb"><b>Website Need</b> › WhatsApp Leads</div>'
+  +'<h2 class="anim-up">Website Need <small style="color:var(--mut)">('+list.length+' leads)</small></h2>'
+  +'<p style="color:var(--mut);margin:-6px 0 14px">Har card par bande ki website need, ready message aur WhatsApp button saaf dikhega — button dabao, WhatsApp Business khulega message ready ke saath.</p>'
+  +'<input class="search" id="q" placeholder="Search name, website type, country..." oninput="filterCards()"><div id="cards"></div>';}
  const hasCat=['web','meta','ff','fsd','sgr','smg','dec','hot','pks','smb','wneed'].includes(p.sec);
  let crumb='<b>'+SECTIONS[p.sec].name+'</b>';
  if(p.ch)crumb+=' › '+chLabel(p.ch); if(p.cat)crumb+=' › '+esc(p.cat);
@@ -1217,6 +1225,7 @@ function leadCard(l,sec){
  const tgt=leadTarget(l);
  return '<div class="leadcard" data-leadid="'+esc(l.id)+'" data-text="'+esc((l.name+' '+l.type+' '+bizOf(l)+' '+emailOf(l)).toLowerCase())+'">'
  +bizHead(l)
+ +(sec==='wneed'?'<div class="needbox"><div class="needlabel">Website chahiye — in ki post wali need</div><div class="needval">'+esc((l.cat?l.cat+' — ':'')+(l.type||''))+'</div></div>':'')
  +srcBox(l,tgt)
  +'<div class="pitchlabel">Ready message</div><div class="pitch">'+esc(l.pitch)+'</div>'
  +'<div class="actions"><button class="btn wa" onclick="claimLead(\''+sec+'\',\''+esc(l.id)+'\',this)">'+esc(tgt.label)+'</button>'
